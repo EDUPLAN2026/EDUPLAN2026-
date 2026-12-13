@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduPlan v15 - Staff Registration, Join-by-Link & Multi-School Edition</title>
+<title>EduPlan v13 - Auto OTP, Join-by-Link & Multi-School Edition</title>
 <style>
   :root {
     --primary: #1a56db;
@@ -122,7 +122,7 @@
 <!-- LOGIN / REGISTRATION LINK SCREEN -->
 <div id="authScreen" class="auth-wrapper">
   <div class="auth-card">
-    <span class="badge-global">EduPlan v15 • Join by Link or Code</span>
+    <span class="badge-global">EduPlan v13 • Auto-OTP & Join-by-Link</span>
     <h2>EduPlan School System</h2>
     <p id="authSubtitle" style="color:var(--muted); font-size:14px;">Sign in as Master Developer or use your Personal OTP & Direct Registration Link.</p>
 
@@ -132,13 +132,6 @@
       Your 6-digit OTP has been pre-filled below.
       <button class="btn-primary btn-block" style="margin-top:8px;" onclick="handleSignIn()">✅ Join &amp; Open My Portal</button>
     </div>
-
-    <details id="joinCodeBox" style="margin-bottom:14px; background:#f9fafb; border:1px solid var(--border); border-radius:8px; padding:10px;">
-      <summary style="cursor:pointer; font-size:14px; font-weight:600;">🔢 Link didn't open? Join with a code</summary>
-      <p style="font-size:12px; color:var(--muted); margin:8px 0;">Paste the Join Code (or the whole link) from your SMS/WhatsApp message.</p>
-      <textarea id="joinCodeInput" rows="3" placeholder="Paste your Join Code here"></textarea>
-      <button class="btn-primary btn-block" style="margin-top:8px;" onclick="joinWithCode()">Join with Code</button>
-    </details>
 
     <div id="firstTimeSetup" class="hidden" style="background:#eff6ff; padding:12px; border-radius:8px; margin-bottom:14px;">
       <p style="margin:0 0 8px; font-size:13px;"><strong>First-Time Setup:</strong> Create your Master Developer Passcode below to unlock school registration, auto-OTP + link dispatch, and global scheme sync.</p>
@@ -184,9 +177,6 @@
       </button>
       <button class="nav-item" data-tab="tabGlobalSchemes" onclick="switchTab('tabGlobalSchemes', this)">
         <span>🌐 Master Global Schemes (Syncs to All Schools)</span><span>→</span>
-      </button>
-      <button class="nav-item hidden" data-tab="tabStaff" onclick="switchTab('tabStaff', this)">
-        <span>👥 Register Staff & Send OTP + Link</span><span>→</span>
       </button>
       <button class="nav-item" data-tab="tabStudents" onclick="switchTab('tabStudents', this)">
         <span>👨🎓 Students & Roster Upload</span><span>→</span>
@@ -338,49 +328,6 @@
     </section>
 
     <!-- TAB 3: STUDENTS & ROSTER UPLOAD -->
-    <!-- STAFF REGISTRATION (SCHOOL ADMINISTRATION) -->
-    <section id="tabStaff" class="card tab-pane hidden">
-      <h2>👥 School Administration: Register Staff & Send OTP + Join Link</h2>
-      <p style="font-size:13px; color:var(--muted);">Register your teachers and staff. Each person gets their own <strong>6-digit OTP</strong> and a <strong>join link</strong>. They open it on their own phone, and sign in with their OTP. Staff cannot register other staff or open Fee Balances.</p>
-      <div class="grid-2">
-        <div><label>Staff Full Name</label><input type="text" id="stfName" placeholder="e.g. Mrs. Wanjiru"></div>
-        <div><label>Role / Subjects</label><input type="text" id="stfRole" placeholder="e.g. Grade 4 Class Teacher, English"></div>
-        <div><label>Mobile Phone (e.g. +2547...)</label><input type="tel" id="stfPhone" placeholder="+254712345678"></div>
-        <div>
-          <label>Auto-Generated 6-Digit Personal OTP</label>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="stfOtp" readonly style="font-family:monospace; font-weight:700; background:#fef3c7;">
-            <button type="button" class="btn-outline btn-sm" onclick="fillStaffOtp()">🔄 Refresh</button>
-          </div>
-        </div>
-      </div>
-      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn-primary" onclick="registerStaff(true)">✅ Register & Auto-Launch SMS</button>
-        <button class="btn-secondary" onclick="registerStaff(false)">✅ Register & Prepare Card</button>
-      </div>
-
-      <div id="staffDispatchBanner" class="hidden" style="margin-top:16px; padding:12px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px;">
-        <strong>✅ Registered! Send OTP & link to <span id="stfDispName"></span> (<span id="stfDispPhone"></span>)</strong>
-        <div style="margin:8px 0;">OTP: <span class="otp-pill" id="stfDispOtp"></span></div>
-        <div class="link-preview" id="stfDispLink"></div>
-        <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn-primary btn-sm" onclick="staffSendSms()">📲 SMS</button>
-          <button class="btn-secondary btn-sm" onclick="staffSendWhatsApp()">💬 WhatsApp</button>
-          <button class="btn-outline btn-sm" onclick="staffCopyMessage()">📋 Copy Message, OTP & Link</button>
-          <button class="btn-outline btn-sm" onclick="staffCopyLink()">🔗 Copy Link Only</button>
-        </div>
-      </div>
-
-      <h3 style="margin-top:24px; font-size:16px;">Registered Staff</h3>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>OTP</th><th>Actions</th><th></th></tr></thead>
-          <tbody id="staffBody"></tbody>
-        </table>
-      </div>
-      <p style="font-size:12px; color:var(--muted);">Staff keep their own class lists, registers, lessons and exams on their own device.</p>
-    </section>
-
     <section id="tabStudents" class="card tab-pane hidden">
       <h2>👨🎓 Students & Roster Upload</h2>
       <div class="grid-2">
@@ -545,12 +492,11 @@ const STORAGE_KEY = 'eduplan_v12_data';
 let state = {
   devPasscode: '',
   schools: [], // { id, type, name, location, phone, otp, accountsPin, welcomeMsg, baseUrl, accessLink }
-  staff: [], // { id, schoolId, schoolName, name, role, phone, otp }
   globalSchemes: [], // { id, grade, subject, week, strand, outcomes }
   schoolData: {} // keyed by schoolId (or 'DEVELOPER'): { students:[], attendance:{}, localSchemes:[], lessons:[], exams:[] }
 };
 
-let currentSession = null; // { role: 'DEVELOPER' | 'SCHOOL' | 'STAFF', id: string, name: string }
+let currentSession = null; // { role: 'DEVELOPER' | 'SCHOOL', id: string, name: string }
 let lastDispatchedRecord = null;
 let feeUnlocked = false;
 
@@ -586,56 +532,6 @@ function buildJoinLink(school) {
 }
 
 // Reads a #join link, registers the account on THIS device, then hands over to the normal login pre-fill.
-function findAccount(id) {
-  const s = state.schools.find(x => x.id === id);
-  if (s) return { kind: 'school', rec: s };
-  const t = state.staff.find(x => x.id === id);
-  if (t) return { kind: 'staff', rec: t };
-  return null;
-}
-
-function esc(v) {
-  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function buildStaffJoinLink(staff) {
-  const cleanBase = getDefaultBaseUrl().trim().replace(/\/+$/, '');
-  const payload = { k: 's', i: staff.id, si: staff.schoolId, sn: staff.schoolName, n: staff.name, r: staff.role, p: staff.phone, o: staff.otp };
-  return `${cleanBase}#join?d=${b64urlEncode(JSON.stringify(payload))}`;
-}
-
-function getJoinCode(link) {
-  const i = link.indexOf('d=');
-  return i === -1 ? '' : link.slice(i + 2);
-}
-
-function joinWithCode() {
-  let raw = document.getElementById('joinCodeInput').value.trim();
-  if (!raw) { alert('Please paste your Join Code first.'); return; }
-  const i = raw.indexOf('d=');
-  if (i !== -1) raw = raw.slice(i + 2);
-  const code = raw.replace(/[^A-Za-z0-9_-]/g, '');
-  const base = window.location.href.split('#')[0];
-  history.replaceState(null, '', `${base}#join?d=${code}`);
-  if (!processJoinLink()) return;
-  document.getElementById('firstTimeSetup').classList.add('hidden');
-  document.getElementById('loginFormArea').classList.remove('hidden');
-  document.getElementById('joinCodeInput').value = '';
-  populateLoginDropdown();
-  checkDirectMagicLink();
-}
-
-function buildStaffDispatchText(staff) {
-  return `Welcome to EduPlan, ${staff.name}! You have been registered as ${staff.role || 'staff'} at ${staff.schoolName}. Tap your link to join, then sign in with your Personal OTP:
-
-🔑 Personal OTP: ${staff.otp}
-🔗 Join Link: ${buildStaffJoinLink(staff)}
-
-🔢 Join Code (use "Join with a code" on the app's login screen if the link doesn't open):
-${getJoinCode(buildStaffJoinLink(staff))}`;
-}
-
-// Reads a #join link, registers the account on THIS device, then hands over to the normal login pre-fill.
 function processJoinLink() {
   const hash = window.location.hash;
   if (!hash.startsWith('#join?')) return false;
@@ -643,33 +539,24 @@ function processJoinLink() {
     const params = new URLSearchParams(hash.split('?')[1]);
     const p = JSON.parse(b64urlDecode(params.get('d') || ''));
     if (!p || !p.i || !p.o) throw new Error('Incomplete link');
-    let rec, list;
-    if (p.k === 's') {
-      rec = { id: p.i, schoolId: p.si || '', schoolName: p.sn || 'My School', name: p.n || 'Staff', role: p.r || '', phone: p.p || '', otp: String(p.o) };
-      list = state.staff;
-    } else {
-      rec = {
-        id: p.i, type: p.t || 'School Institution', name: p.n || 'My School', location: p.l || '',
-        phone: p.p || '', otp: String(p.o), accountsPin: p.a || '0000', welcomeMsg: '', baseUrl: getDefaultBaseUrl()
-      };
-      rec.accessLink = buildJoinLink(rec);
-      list = state.schools;
-    }
-    const idx = list.findIndex(s => s.id === rec.id);
-    // On the developer's / school admin's own device the registry is authoritative: never overwrite it with an older link.
-    const ownsRegistry = p.k === 's' ? state.schools.some(s => s.id === rec.schoolId) : !!state.devPasscode;
+    const rec = {
+      id: p.i, type: p.t || 'School Institution', name: p.n || 'My School', location: p.l || '',
+      phone: p.p || '', otp: String(p.o), accountsPin: p.a || '0000', welcomeMsg: '', baseUrl: getDefaultBaseUrl()
+    };
+    rec.accessLink = buildJoinLink(rec);
+    const idx = state.schools.findIndex(s => s.id === rec.id);
+    // On the developer's own device the registry is authoritative: never overwrite it with an older link.
     if (idx === -1) {
-      list.push(rec);
-    } else if (!ownsRegistry) {
-      list[idx] = Object.assign({}, list[idx], rec, p.k === 's' ? {} : { welcomeMsg: list[idx].welcomeMsg || '' });
+      state.schools.push(rec);
+    } else if (!state.devPasscode) {
+      state.schools[idx] = Object.assign({}, state.schools[idx], rec, { welcomeMsg: state.schools[idx].welcomeMsg || '' });
     }
     if (!state.schoolData[rec.id]) {
       state.schoolData[rec.id] = { students: [], attendance: {}, localSchemes: [], lessons: [], exams: [] };
     }
     saveState();
-    const cur = list.find(s => s.id === rec.id);
     const base = window.location.href.split('#')[0];
-    history.replaceState(null, '', `${base}#login?school=${encodeURIComponent(rec.id)}&otp=${encodeURIComponent(cur.otp)}`);
+    history.replaceState(null, '', `${base}#login?school=${encodeURIComponent(rec.id)}&otp=${encodeURIComponent(state.schools[idx === -1 ? state.schools.length - 1 : idx].otp)}`);
     return true;
   } catch (e) {
     console.error(e);
@@ -684,10 +571,7 @@ function buildDispatchText(school) {
 
 🏫 Account: ${school.name}
 🔑 Personal OTP: ${school.otp}
-🔗 Direct Access Link: ${link}
-
-🔢 Join Code (use "Join with a code" on the app's login screen if the link doesn't open):
-${getJoinCode(link)}`;
+🔗 Direct Access Link: ${link}`;
 }
 
 function loadState() {
@@ -700,7 +584,6 @@ function loadState() {
     }
   }
   if (!state.schoolData) state.schoolData = {};
-  if (!state.staff) state.staff = [];
   if (!state.schoolData['DEVELOPER']) {
     state.schoolData['DEVELOPER'] = { students: [], attendance: {}, localSchemes: [], lessons: [], exams: [] };
   }
@@ -721,12 +604,6 @@ function populateLoginDropdown() {
     const opt = document.createElement('option');
     opt.value = s.id;
     opt.textContent = `${s.type === 'School Institution' ? '🏫' : '👨🏫'} ${s.name} (${s.location || 'Registered'})`;
-    sel.appendChild(opt);
-  });
-  state.staff.forEach(t => {
-    const opt = document.createElement('option');
-    opt.value = t.id;
-    opt.textContent = `👥 ${t.name} - Staff, ${t.schoolName}`;
     sel.appendChild(opt);
   });
 }
@@ -771,8 +648,7 @@ function checkDirectMagicLink() {
   const otp = params.get('otp');
 
   if (schoolId) {
-    const acc = findAccount(schoolId);
-    const school = acc && acc.rec;
+    const school = state.schools.find(s => s.id === schoolId);
     if (school) {
       document.getElementById('loginAccountSelect').value = school.id;
       toggleLoginMode();
@@ -796,18 +672,16 @@ function handleSignIn() {
     }
     currentSession = { role: 'DEVELOPER', id: 'DEVELOPER', name: 'Master Developer Portal' };
   } else {
-    const acc = findAccount(accountId);
-    if (!acc) {
-      alert('Selected account was not found.');
+    const school = state.schools.find(s => s.id === accountId);
+    if (!school) {
+      alert('Selected school/individual account was not found.');
       return;
     }
-    if (cred !== acc.rec.otp) {
+    if (cred !== school.otp) {
       alert('Invalid Personal OTP Code. Please check your SMS/WhatsApp message or request a fresh OTP.');
       return;
     }
-    currentSession = acc.kind === 'staff'
-      ? { role: 'STAFF', id: acc.rec.id, name: acc.rec.name, schoolId: acc.rec.schoolId, schoolName: acc.rec.schoolName }
-      : { role: 'SCHOOL', id: acc.rec.id, name: acc.rec.name, type: acc.rec.type };
+    currentSession = { role: 'SCHOOL', id: school.id, name: school.name };
   }
 
   if (!state.schoolData[currentSession.id]) {
@@ -820,20 +694,16 @@ function handleSignIn() {
 
 function requestSelfOtpSms() {
   const accountId = document.getElementById('loginAccountSelect').value;
-  const acc = findAccount(accountId);
-  if (!acc) return;
-  const rec = acc.rec;
-  rec.otp = generateOtp();
-  let msg;
-  if (acc.kind === 'staff') {
-    msg = buildStaffDispatchText(rec);
-  } else {
-    rec.accessLink = buildJoinLink(rec);
-    msg = buildDispatchText(rec);
-  }
+  const school = state.schools.find(s => s.id === accountId);
+  if (!school) return;
+  const newOtp = generateOtp();
+  school.otp = newOtp;
+  school.accessLink = buildJoinLink(school);
   saveState();
-  const smsUrl = `sms:${encodeURIComponent(rec.phone)}?body=${encodeURIComponent(msg)}`;
-  alert(`New OTP (${rec.otp}) & Join Link prepared for ${rec.name}. Opening SMS app...`);
+
+  const msg = buildDispatchText(school);
+  const smsUrl = `sms:${encodeURIComponent(school.phone)}?body=${encodeURIComponent(msg)}`;
+  alert(`New OTP (${newOtp}) & Direct Link prepared for ${school.name}. Opening SMS app...`);
   window.location.href = smsUrl;
 }
 
@@ -841,24 +711,16 @@ function enterDashboard() {
   document.getElementById('authScreen').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
   document.getElementById('activeSchoolTitle').textContent = currentSession.name;
-  const role = currentSession.role;
-  const isInstitutionAdmin = role === 'SCHOOL' && currentSession.type === 'School Institution';
-  document.getElementById('activeRoleBadge').textContent =
-    role === 'DEVELOPER' ? '🛠 Master Developer (Global Sync & OTP Admin)'
-    : role === 'STAFF' ? `👥 Staff • ${currentSession.schoolName}`
-    : isInstitutionAdmin ? '🏫 School Administration' : '🏫 Registered Educator Account';
+  document.getElementById('activeRoleBadge').textContent = currentSession.role === 'DEVELOPER'
+    ? '🛠 Master Developer (Global Sync & OTP Admin)'
+    : '🏫 Registered School / Educator Account';
 
-  const show = (sel, on) => document.querySelectorAll(sel).forEach(el => el.classList.toggle('hidden', !on));
-  show('[data-tab="tabDev"], [data-tab="tabGlobalSchemes"]', role === 'DEVELOPER');
-  show('[data-tab="tabStaff"]', isInstitutionAdmin);
-  show('[data-tab="tabFees"]', role !== 'STAFF');
-
-  if (role === 'DEVELOPER') {
+  const devNavs = document.querySelectorAll('[data-tab="tabDev"], [data-tab="tabGlobalSchemes"]');
+  if (currentSession.role === 'DEVELOPER') {
+    devNavs.forEach(el => el.classList.remove('hidden'));
     switchTab('tabDev', document.querySelector('[data-tab="tabDev"]'));
-  } else if (isInstitutionAdmin && !state.staff.some(t => t.schoolId === currentSession.id)) {
-    // Freshly registered school: land the administrator on staff registration first
-    switchTab('tabStaff', document.querySelector('[data-tab="tabStaff"]'));
   } else {
+    devNavs.forEach(el => el.classList.add('hidden'));
     switchTab('tabStudents', document.querySelector('[data-tab="tabStudents"]'));
   }
 
@@ -867,8 +729,6 @@ function enterDashboard() {
   document.getElementById('feeManagerContent').classList.add('hidden');
   document.getElementById('attDate').value = new Date().toISOString().slice(0, 10);
 
-  fillStaffOtp();
-  document.getElementById('staffDispatchBanner').classList.add('hidden');
   renderAll();
 }
 
@@ -1004,107 +864,6 @@ function renderRegisteredSchools() {
       </td>
       <td><button class="btn-danger btn-sm" onclick="deleteSchool('${s.id}')">Delete</button></td>
     `;
-    tbody.appendChild(tr);
-  });
-}
-
-/* STAFF REGISTRATION (SCHOOL ADMINISTRATION) */
-let lastStaffDispatch = null;
-
-function fillStaffOtp() {
-  document.getElementById('stfOtp').value = generateOtp();
-}
-
-function registerStaff(autoSms) {
-  if (!currentSession || currentSession.role !== 'SCHOOL') return;
-  const name = document.getElementById('stfName').value.trim();
-  const role = document.getElementById('stfRole').value.trim();
-  const phone = document.getElementById('stfPhone').value.trim();
-  const otp = document.getElementById('stfOtp').value.trim() || generateOtp();
-  if (!name || !phone) {
-    alert('Please enter the staff member\'s name and mobile phone.');
-    return;
-  }
-  if (/^file:/i.test(getDefaultBaseUrl()) && !confirm('This app is open from a local file, so staff links will NOT open on other phones. Open the online version of the app first.\n\nContinue anyway?')) {
-    return;
-  }
-  const staff = { id: 'STF_' + Date.now(), schoolId: currentSession.id, schoolName: currentSession.name, name, role, phone, otp };
-  state.staff.push(staff);
-  state.schoolData[staff.id] = { students: [], attendance: {}, localSchemes: [], lessons: [], exams: [] };
-  saveState();
-  showStaffCard(staff);
-  renderStaff();
-  populateLoginDropdown();
-  ['stfName', 'stfRole', 'stfPhone'].forEach(id => document.getElementById(id).value = '');
-  fillStaffOtp();
-  if (autoSms) staffSendSms();
-}
-
-function showStaffCard(staff) {
-  lastStaffDispatch = staff;
-  document.getElementById('stfDispName').textContent = staff.name;
-  document.getElementById('stfDispPhone').textContent = staff.phone;
-  document.getElementById('stfDispOtp').textContent = staff.otp;
-  document.getElementById('stfDispLink').textContent = buildStaffJoinLink(staff);
-  document.getElementById('staffDispatchBanner').classList.remove('hidden');
-}
-
-function staffSendSms() {
-  if (!lastStaffDispatch) return;
-  window.location.href = `sms:${encodeURIComponent(lastStaffDispatch.phone)}?body=${encodeURIComponent(buildStaffDispatchText(lastStaffDispatch))}`;
-}
-
-function staffSendWhatsApp() {
-  if (!lastStaffDispatch) return;
-  const phone = lastStaffDispatch.phone.replace(/[^0-9]/g, '');
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(buildStaffDispatchText(lastStaffDispatch))}`, '_blank');
-}
-
-function staffCopyMessage() {
-  if (!lastStaffDispatch) return;
-  navigator.clipboard.writeText(buildStaffDispatchText(lastStaffDispatch)).then(() => alert('Message, OTP & join link copied!'));
-}
-
-function staffCopyLink() {
-  if (!lastStaffDispatch) return;
-  navigator.clipboard.writeText(buildStaffJoinLink(lastStaffDispatch)).then(() => alert('Join link copied!'));
-}
-
-function regenerateStaff(id, launchSms) {
-  const staff = state.staff.find(t => t.id === id);
-  if (!staff) return;
-  staff.otp = generateOtp();
-  saveState();
-  renderStaff();
-  showStaffCard(staff);
-  if (launchSms) staffSendSms();
-}
-
-function deleteStaff(id) {
-  if (!confirm('Remove this staff member? Their link will stop working once they sign in again after a new link is sent.')) return;
-  state.staff = state.staff.filter(t => t.id !== id);
-  delete state.schoolData[id];
-  saveState();
-  renderStaff();
-  populateLoginDropdown();
-}
-
-function renderStaff() {
-  const tbody = document.getElementById('staffBody');
-  if (!tbody || !currentSession) return;
-  tbody.innerHTML = '';
-  state.staff.filter(t => t.schoolId === currentSession.id).forEach(t => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><strong>${esc(t.name)}</strong></td>
-      <td>${esc(t.role) || '-'}</td>
-      <td>${esc(t.phone)}</td>
-      <td><span class="otp-pill">${esc(t.otp)}</span></td>
-      <td>
-        <button class="btn-primary btn-sm" onclick="regenerateStaff('${t.id}', true)">🔄 New OTP + SMS</button>
-        <button class="btn-outline btn-sm" onclick="showStaffCard(state.staff.find(x=>x.id==='${t.id}'))">🔗 View Link</button>
-      </td>
-      <td><button class="btn-danger btn-sm" onclick="deleteStaff('${t.id}')">Delete</button></td>`;
     tbody.appendChild(tr);
   });
 }
@@ -1497,7 +1256,6 @@ function restoreJsonBackup(e) {
   reader.onload = ev => {
     try {
       state = JSON.parse(ev.target.result);
-      if (!state.staff) state.staff = [];
       saveState();
       alert('Backup restored successfully!');
       renderAll();
@@ -1511,7 +1269,6 @@ function restoreJsonBackup(e) {
 
 function renderAll() {
   renderRegisteredSchools();
-  renderStaff();
   renderGlobalSchemes();
   renderStudents();
   renderAttendance();
@@ -1530,7 +1287,7 @@ populateLoginDropdown();
 toggleLoginMode();
 
 // Developer setup only appears on a fresh device with no joined accounts
-if (!state.devPasscode && state.schools.length === 0 && state.staff.length === 0) {
+if (!state.devPasscode && state.schools.length === 0) {
   document.getElementById('firstTimeSetup').classList.remove('hidden');
   document.getElementById('loginFormArea').classList.add('hidden');
 } else {
