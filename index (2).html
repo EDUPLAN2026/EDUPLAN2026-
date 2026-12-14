@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduPlan v20 Combined — Developer Learner Counts &amp; School Administration</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #14532d;
+      --primary-hover: #166534;
+      --accent: #0f766e;
+      --border: #d1d5db;
+      --text: #111827;
+      --muted: #4b5563;
+      --danger: #b91c1c;
+      --warn-bg: #fef3c7;
+      --ok-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.12rem; }
+    .container { max-width: 1240px; margin: 18px auto; padding: 0 14px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    h2 { margin: 0 0 10px; font-size: 1.08rem; color: var(--primary); }
+    h3 { margin: 12px 0 8px; font-size: 0.96rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-box .num { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      background: #fff;
+    }
+    button, a.btn {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 13px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover, a.btn:hover { background: var(--primary-hover); }
+    button.secondary, a.btn.secondary { background: #374151; }
+    button.accent, a.btn.accent { background: var(--accent); }
+    button.danger { background: var(--danger); }
+    button.small, a.btn.small { padding: 5px 9px; font-size: 0.82rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+    .nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .nav button { background: #e5e7eb; color: #111827; font-size: 0.85rem; }
+    .nav button.active { background: var(--primary); color: #fff; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #fff; }
+    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; vertical-align: middle; }
+    th { background: #f3f4f6; font-weight: 700; white-space: nowrap; }
+    td.center, th.center { text-align: center; }
+    td.center input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; }
+    .banner {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 1px solid #86efac;
+      background: var(--ok-bg);
+    }
+    .warn {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      margin-bottom: 12px;
+    }
+    .hidden { display: none !important; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: #e0f2fe;
+      color: #075985;
+      font-weight: 600;
+    }
+    .progress { width: 100%; height: 12px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .progress > div { height: 100%; background: var(--primary); width: 0%; }
+    .sticky-name { position: sticky; left: 0; background: #fff; font-weight: 600; z-index: 1; }
+    th.sticky-name { background: #f3f4f6; z-index: 2; }
+    pre.dispatch {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    .inline-num { width: 88px; padding: 4px 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>EduPlan • Developer Learner Counts &amp; School Administration</h1>
+      <div style="font-size:0.8rem;opacity:0.9;" id="sessionBadge">Not signed in</div>
+    </div>
+    <div class="btn-row" style="margin:0;">
+      <button id="downloadHtmlBtn" class="secondary small" type="button">Download HTML</button>
+      <button id="headerPullBtn" class="accent small hidden" type="button">Pull Online</button>
+      <button id="headerPushBtn" class="accent small hidden" type="button">Push Online</button>
+      <button id="logoutBtn" class="secondary small hidden" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- AUTH & DIRECT JOIN LINK VIEW -->
+    <section id="authView">
+      <div id="linkBanner" class="banner hidden">
+        <strong>Direct Access Link Detected</strong>
+        <div id="linkSummary" style="margin:4px 0 8px;"></div>
+        <div class="grid">
+          <div>
+            <label for="linkOtpInput">6-Digit Personal OTP</label>
+            <input id="linkOtpInput" type="text" maxlength="6" placeholder="Enter 6-digit OTP" />
+          </div>
+          <div>
+            <label for="linkAdminPin">Set / Enter School Admin Passcode</label>
+            <input id="linkAdminPin" type="password" placeholder="4+ digits (saved for this school)" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="linkJoinBtn" type="button">Verify Link &amp; Log In Immediately</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sign In to EduPlan</h2>
+        <p class="muted">Master Developer tracks registering and registered learner counts per school and dispatches school links. School Administration runs learners, suggested learning area columns, staff responsibilities, attendance, schemes, lessons, exams, and fees.</p>
+
+        <div id="devSetupBox" class="warn hidden">
+          <strong>First-Time Setup:</strong> Set your Master Developer Passcode to register schools and monitor learner counts.
+          <div class="grid" style="margin-top:8px;">
+            <div>
+              <label for="newDevPasscode">Create Master Developer Passcode</label>
+              <input id="newDevPasscode" type="password" placeholder="Enter passcode" />
+            </div>
+          </div>
+          <button id="saveDevPasscodeBtn" type="button">Save Master Passcode &amp; Continue</button>
+        </div>
+
+        <div class="grid">
+          <div>
+            <label for="loginRoleSelect">Account / Role</label>
+            <select id="loginRoleSelect">
+              <option value="dev">Master Developer (School Learner Counts)</option>
+              <option value="school_admin">School Administrator (Full School Desk)</option>
+              <option value="staff">Staff / Teacher (OTP Login)</option>
+            </select>
+          </div>
+          <div>
+            <label for="loginAccountSelect">Account (School or Staff)</label>
+            <select id="loginAccountSelect"></select>
+          </div>
+          <div>
+            <label for="loginSecretInput">Passcode or 6-Digit OTP</label>
+            <input id="loginSecretInput" type="password" placeholder="Passcode or 6-digit OTP" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="loginBtn" type="button">Log In</button>
+          <span id="authMsg" class="muted"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MASTER DEVELOPER PORTAL -->
+    <section id="devView" class="hidden">
+      <div class="stats" id="devStats"></div>
+
+      <div class="card">
+        <h2>Register School &amp; Generate Direct Admin Link</h2>
+        <div class="grid">
+          <div>
+            <label for="devSchoolName">School Name</label>
+            <input id="devSchoolName" type="text" placeholder="e.g., Ainamoi Primary School" />
+          </div>
+          <div>
+            <label for="devSchoolCode">School Code</label>
+            <input id="devSchoolCode" type="text" placeholder="e.g., SCH-001" />
+          </div>
+          <div>
+            <label for="devAdminName">School Admin Name</label>
+            <input id="devAdminName" type="text" placeholder="Headteacher / Admin" />
+          </div>
+          <div>
+            <label for="devAdminPhone">Admin Phone</label>
+            <input id="devAdminPhone" type="text" placeholder="07XX XXX XXX" />
+          </div>
+          <div>
+            <label for="devTargetLearners">Target / Registering Learners</label>
+            <input id="devTargetLearners" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label for="devBaseUrl">Base App Link URL</label>
+            <input id="devBaseUrl" type="text" placeholder="https://eduplan2026.github.io/EDUPLAN2026-/index.html" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="devAddSchoolBtn" type="button">Register School &amp; Create OTP Link</button>
+          <button id="exportBackupBtnDev" class="secondary" type="button">Export JSON Backup</button>
+          <label class="btn secondary" style="margin:0;cursor:pointer;">
+            Import JSON Backup
+            <input id="importBackupInputDev" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <div id="devDispatchWrap" class="hidden" style="margin-top:12px;">
+          <h3>Dispatch Message &amp; Direct Link</h3>
+          <pre id="devDispatchText" class="dispatch"></pre>
+          <div class="btn-row">
+            <button id="copyDispatchBtn" class="accent small" type="button">Copy Dispatch Text</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Registered Schools &amp; Learner Counts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>School</th>
+                <th>Code</th>
+                <th>Admin</th>
+                <th>OTP</th>
+                <th>Registering (Target)</th>
+                <th>Registered Learners</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="devSchoolsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Optional Online Cloud Sync (JSON Endpoint)</h2>
+        <div class="grid">
+          <div>
+            <label for="syncEndpointInput">Sync URL (GET / PUT JSON)</label>
+            <input id="syncEndpointInput" type="text" placeholder="https://your-endpoint.example/eduplan.json" />
+          </div>
+          <div>
+            <label for="syncTokenInput">Bearer / API Key (Optional)</label>
+            <input id="syncTokenInput" type="password" placeholder="Optional header key" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="saveSyncBtn" class="secondary" type="button">Save Sync Settings</button>
+          <span id="syncStatus" class="muted"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCHOOL WORKSPACE -->
+    <section id="schoolView" class="hidden">
+      <div class="nav" id="schoolNav">
+        <button type="button" data-tab="learners" class="active">Learners &amp; Learning Areas</button>
+        <button type="button" data-tab="staff">Staff &amp; Responsibilities</button>
+        <button type="button" data-tab="attendance">AM/PM Attendance</button>
+        <button type="button" data-tab="schemes">Schemes &amp; Lessons</button>
+        <button type="button" data-tab="marks">Exams &amp; Marks</button>
+        <button type="button" data-tab="fees">Fee Balances (KES)</button>
+        <button type="button" data-tab="backup">Backup &amp; Settings</button>
+      </div>
+
+      <!-- TAB: LEARNERS & LEARNING AREAS MATRIX -->
+      <div id="tab-learners" class="tab-panel">
+        <div class="card">
+          <h2>Register Learner</h2>
+          <div class="grid">
+            <div>
+              <label for="learnerName">Learner Full Name</label>
+              <input id="learnerName" type="text" placeholder="Full Name" />
+            </div>
+            <div>
+              <label for="learnerAdm">Admission No.</label>
+              <input id="learnerAdm" type="text" placeholder="ADM-101" />
+            </div>
+            <div>
+              <label for="learnerGrade">Grade / Level</label>
+              <select id="learnerGrade">
+                <option value="Pre-Primary (PP1-PP2)">Pre-Primary (PP1-PP2)</option>
+                <option value="Lower Primary (G1-G3)">Lower Primary (G1-G3)</option>
+                <option value="Upper Primary (G4-G6)" selected>Upper Primary (G4-G6)</option>
+                <option value="Junior School (G7-G9)">Junior School (G7-G9)</option>
+                <option value="Senior School (G10-G12)">Senior School (G10-G12)</option>
+              </select>
+            </div>
+            <div>
+              <label for="learnerParentPhone">Parent Phone</label>
+              <input id="learnerParentPhone" type="text" placeholder="07XX XXX XXX" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="addLearnerBtn" type="button">Add Learner</button>
+            <button id="exportMatrixCsvBtn" class="accent" type="button">Export Matrix CSV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Suggested Learning Area Columns Against Registered Names</h2>
+          <div class="grid">
+            <div>
+              <label for="presetLevelSelect">Load CBC/CBE Level Columns</label>
+              <select id="presetLevelSelect">
+                <option value="Pre-Primary (PP1-PP2)">Pre-Primary (PP1-PP2)</option>
+                <option value="Lower Primary (G1-G3)">Lower Primary (G1-G3)</option>
+                <option value="Upper Primary (G4-G6)" selected>Upper Primary (G4-G6)</option>
+                <option value="Junior School (G7-G9)">Junior School (G7-G9)</option>
+                <option value="Senior School (G10-G12)">Senior School (G10-G12)</option>
+              </select>
+            </div>
+            <div>
+              <label for="customAreaInput">Add Custom Learning Area Column</label>
+              <input id="customAreaInput" type="text" placeholder="e.g., French, Coding" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="applyPresetBtn" class="secondary small" type="button">Apply Level Preset</button>
+            <button id="addCustomAreaBtn" class="small" type="button">Add Column</button>
+            <button id="checkAllAreasBtn" class="accent small" type="button">Assign All Visible</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="matrixHead"></thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: STAFF -->
+      <div id="tab-staff" class="tab-panel hidden">
+        <div class="card">
+          <h2>Register Staff &amp; Specific Responsibilities</h2>
+          <div class="grid">
+            <div>
+              <label for="staffName">Staff Name</label>
+              <input id="staffName" type="text" placeholder="Teacher Name" />
+            </div>
+            <div>
+              <label for="staffPhone">Phone</label>
+              <input id="staffPhone" type="text" placeholder="07XX XXX XXX" />
+            </div>
+            <div>
+              <label for="staffRole">Responsibility</label>
+              <input id="staffRole" type="text" placeholder="e.g., Class Teacher Grade 6, Accounts" />
+            </div>
+            <div>
+              <label for="staffArea">Assigned Learning Area</label>
+              <input id="staffArea" type="text" placeholder="e.g., Mathematics" />
+            </div>
+          </div>
+          <button id="addStaffBtn" type="button">Register Staff &amp; Generate OTP</button>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Responsibility</th>
+                  <th>Learning Area</th>
+                  <th>6-Digit OTP</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="staffBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ATTENDANCE -->
+      <div id="tab-attendance" class="tab-panel hidden">
+        <div class="card">
+          <h2>Daily AM / PM Class Register</h2>
+          <div class="grid">
+            <div>
+              <label for="attDate">Date</label>
+              <input id="attDate" type="date" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Learner</th>
+                  <th>Parent Phone</th>
+                  <th class="center">AM Present</th>
+                  <th class="center">PM Present</th>
+                  <th>Cumulative %</th>
+                </tr>
+              </thead>
+              <tbody id="attBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: SCHEMES & LESSONS -->
+      <div id="tab-schemes" class="tab-panel hidden">
+        <div class="card">
+          <h2>Schemes of Work &amp; Lesson Plans</h2>
+          <div class="grid">
+            <div>
+              <label for="schemeType">Type</label>
+              <select id="schemeType">
+                <option value="Scheme of Work">Scheme of Work</option>
+                <option value="Lesson Plan">Lesson Plan</option>
+              </select>
+            </div>
+            <div>
+              <label for="schemeArea">Learning Area</label>
+              <input id="schemeArea" type="text" placeholder="e.g., Science & Technology" />
+            </div>
+            <div>
+              <label for="schemeWeek">Week / Lesson</label>
+              <input id="schemeWeek" type="text" placeholder="Week 1, Lesson 2" />
+            </div>
+            <div>
+              <label for="schemeTopic">Strand / Topic</label>
+              <input id="schemeTopic" type="text" placeholder="Topic details" />
+            </div>
+          </div>
+          <button id="addSchemeBtn" type="button">Save Entry</button>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Learning Area</th>
+                  <th>Week / Lesson</th>
+                  <th>Strand / Topic</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="schemeBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: MARKS -->
+      <div id="tab-marks" class="tab-panel hidden">
+        <div class="card">
+          <h2>Formative &amp; Summative Assessment Marks</h2>
+          <div class="grid">
+            <div>
+              <label for="markArea">Learning Area</label>
+              <input id="markArea" type="text" placeholder="e.g., Mathematics" />
+            </div>
+            <div>
+              <label for="markMax">Overall Total (Max)</label>
+              <input id="markMax" type="number" min="1" value="100" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Learner</th>
+                  <th>Formative</th>
+                  <th>Summative</th>
+                  <th>Total</th>
+                  <th>%</th>
+                </tr>
+              </thead>
+              <tbody id="marksBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: FEES -->
+      <div id="tab-fees" class="tab-panel hidden">
+        <div class="card">
+          <h2>Fee Balances (KES)</h2>
+          <div class="muted" id="feeSummaryText">Collected KES 0 of KES 0 (0%)</div>
+          <div class="progress"><div id="feeProgressBar"></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Learner</th>
+                  <th>Billed (KES)</th>
+                  <th>Paid (KES)</th>
+                  <th>Balance (KES)</th>
+                </tr>
+              </thead>
+              <tbody id="feesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: BACKUP -->
+      <div id="tab-backup" class="tab-panel hidden">
+        <div class="card">
+          <h2>School Settings &amp; Data Backup</h2>
+          <div class="grid">
+            <div>
+              <label for="schoolAdminPinUpdate">Update School Admin Passcode</label>
+              <input id="schoolAdminPinUpdate" type="password" placeholder="New 4+ digit passcode" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="updateSchoolPinBtn" type="button">Save School Passcode</button>
+            <button id="exportBackupBtnSchool" class="secondary" type="button">Export JSON Backup</button>
+            <label class="btn secondary" style="margin:0;cursor:pointer;">
+              Import JSON Backup
+              <input id="importBackupInputSchool" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "eduplan_v20_combined_state";
+    const PRESETS = {
+      "Pre-Primary (PP1-PP2)": ["Language Activities", "Mathematical Activities", "Environmental Activities", "Psychomotor & Creative", "Religious Education"],
+      "Lower Primary (G1-G3)": ["Indigenous Language", "Kiswahili", "English", "Mathematics", "Environmental Activities", "Creative Activities", "Religious Education"],
+      "Upper Primary (G4-G6)": ["English", "Kiswahili", "Mathematics", "Science & Technology", "Agriculture & Nutrition", "Social Studies", "Creative Arts", "Religious Education"],
+      "Junior School (G7-G9)": ["English", "Kiswahili", "Mathematics", "Integrated Science", "Agriculture", "Social Studies", "Pre-Technical Studies", "Creative Arts & Sports", "Religious Education"],
+      "Senior School (G10-G12)": ["English", "Kiswahili", "Mathematics", "Core Sciences", "Social Sciences", "Technical & Applied", "Creative & Sports"]
+    };
+
+    function genOtp() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function defaultState() {
+      return {
+        devPasscode: "",
+        baseUrl: "https://eduplan2026.github.io/EDUPLAN2026-/index.html",
+        syncEndpoint: "",
+        syncToken: "",
+        schools: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return Object.assign(defaultState(), JSON.parse(raw));
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let state = loadState();
+    let session = null; // { role: 'dev' | 'school_admin' | 'staff', schoolId?, staffId? }
+    let pendingJoin = null;
+
+    function currentSchool() {
+      if (!session || !session.schoolId) return null;
+      return state.schools.find(s => s.id === session.schoolId) || null;
+    }
+
+    function parseJoinHash() {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#join=")) return null;
+      try {
+        const b64 = decodeURIComponent(hash.slice(6));
+        const obj = JSON.parse(atob(b64));
+        if (!obj || !obj.schoolCode) return null;
+        return obj;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function ensureSchoolFromJoin(payload) {
+      let sch = state.schools.find(s => s.code === payload.schoolCode);
+      if (!sch) {
+        sch = {
+          id: "sch_" + Date.now(),
+          name: payload.schoolName || payload.schoolCode,
+          code: payload.schoolCode,
+          adminName: payload.adminName || "School Admin",
+          adminPhone: payload.adminPhone || "",
+          otp: payload.otp || genOtp(),
+          adminPin: "",
+          targetLearners: Number(payload.targetLearners || 0),
+          learningAreas: [...PRESETS["Upper Primary (G4-G6)"]],
+          learners: [],
+          staff: [],
+          attendance: {},
+          schemes: [],
+          marks: {},
+          fees: {}
+        };
+        state.schools.push(sch);
+        saveState();
+      }
+      return sch;
+    }
+
+    function buildJoinLink(sch) {
+      const base = (state.baseUrl || window.location.href.split("#")[0]).trim();
+      const payload = {
+        schoolName: sch.name,
+        schoolCode: sch.code,
+        adminName: sch.adminName,
+        adminPhone: sch.adminPhone,
+        otp: sch.otp,
+        targetLearners: sch.targetLearners
+      };
+      const encoded = encodeURIComponent(btoa(JSON.stringify(payload)));
+      return base + "#join=" + encoded;
+    }
+
+    function populateLoginAccounts() {
+      const role = document.getElementById("loginRoleSelect").value;
+      const sel = document.getElementById("loginAccountSelect");
+      sel.innerHTML = "";
+      if (role === "dev") {
+        const opt = document.createElement("option");
+        opt.value = "dev";
+        opt.textContent = "Master Developer";
+        sel.appendChild(opt);
+      } else if (role === "school_admin") {
+        if (!state.schools.length) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "No schools registered yet";
+          sel.appendChild(opt);
+        }
+        state.schools.forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = s.name + " (" + s.code + ")";
+          sel.appendChild(opt);
+        });
+      } else {
+        state.schools.forEach(s => {
+          (s.staff || []).forEach(st => {
+            const opt = document.createElement("option");
+            opt.value = s.id + "::" + st.id;
+            opt.textContent = st.name + " — " + s.name;
+            sel.appendChild(opt);
+          });
+        });
+        if (!sel.options.length) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "No staff accounts yet";
+          sel.appendChild(opt);
+        }
+      }
+    }
+
+    function render() {
+      const authView = document.getElementById("authView");
+      const devView = document.getElementById("devView");
+      const schoolView = document.getElementById("schoolView");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const pullBtn = document.getElementById("headerPullBtn");
+      const pushBtn = document.getElementById("headerPushBtn");
+      const badge = document.getElementById("sessionBadge");
+
+      document.getElementById("devSetupBox").classList.toggle("hidden", !!state.devPasscode);
+
+      if (!session) {
+        authView.classList.remove("hidden");
+        devView.classList.add("hidden");
+        schoolView.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        pullBtn.classList.add("hidden");
+        pushBtn.classList.add("hidden");
+        badge.textContent = "Not signed in";
+        populateLoginAccounts();
+        if (pendingJoin) {
+          document.getElementById("linkBanner").classList.remove("hidden");
+          document.getElementById("linkSummary").textContent =
+            "School: " + (pendingJoin.schoolName || pendingJoin.schoolCode) + " (" + pendingJoin.schoolCode + ")";
+          if (pendingJoin.otp) document.getElementById("linkOtpInput").value = pendingJoin.otp;
+        } else {
+          document.getElementById("linkBanner").classList.add("hidden");
+        }
+        return;
+      }
+
+      authView.classList.add("hidden");
+      logoutBtn.classList.remove("hidden");
+      const hasSync = !!state.syncEndpoint;
+      pullBtn.classList.toggle("hidden", !hasSync);
+      pushBtn.classList.toggle("hidden", !hasSync);
+
+      if (session.role === "dev") {
+        devView.classList.remove("hidden");
+        schoolView.classList.add("hidden");
+        badge.textContent = "Master Developer";
+        renderDev();
+      } else {
+        devView.classList.add("hidden");
+        schoolView.classList.remove("hidden");
+        const sch = currentSchool();
+        badge.textContent = sch
+          ? sch.name + " • " + (session.role === "school_admin" ? "School Admin" : "Staff")
+          : "School Workspace";
+        renderSchool();
+      }
+    }
+
+    function renderDev() {
+      const totalSchools = state.schools.length;
+      const totalTarget = state.schools.reduce((sum, s) => sum + Number(s.targetLearners || 0), 0);
+      const totalReg = state.schools.reduce((sum, s) => sum + (s.learners ? s.learners.length : 0), 0);
+      document.getElementById("devStats").innerHTML =
+        '<div class="stat-box"><div class="num">' + totalSchools + '</div><div class="lbl">Registered Schools</div></div>' +
+        '<div class="stat-box"><div class="num">' + totalTarget + '</div><div class="lbl">Registering Learners (Target)</div></div>' +
+        '<div class="stat-box"><div class="num">' + totalReg + '</div><div class="lbl">Registered Learners (Active)</div></div>';
+
+      document.getElementById("devBaseUrl").value = state.baseUrl || "";
+      document.getElementById("syncEndpointInput").value = state.syncEndpoint || "";
+      document.getElementById("syncTokenInput").value = state.syncToken || "";
+
+      const tbody = document.getElementById("devSchoolsBody");
+      tbody.innerHTML = "";
+      state.schools.forEach(sch => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td><strong>" + esc(sch.name) + "</strong></td>" +
+          "<td>" + esc(sch.code) + "</td>" +
+          "<td>" + esc(sch.adminName) + "<br><span class='muted'>" + esc(sch.adminPhone) + "</span></td>" +
+          "<td><span class='pill'>" + esc(sch.otp) + "</span></td>" +
+          "<td><input class='inline-num' type='number' min='0' value='" + Number(sch.targetLearners || 0) + "' data-target-id='" + esc(sch.id) + "' /></td>" +
+          "<td><strong>" + (sch.learners ? sch.learners.length : 0) + "</strong></td>" +
+          "<td class='btn-row' style='margin:0;'>" +
+            "<button class='small' data-open-school='" + esc(sch.id) + "'>Open Desk</button>" +
+            "<button class='small accent' data-link-school='" + esc(sch.id) + "'>Dispatch Link</button>" +
+          "</td>";
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("[data-target-id]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const s = state.schools.find(x => x.id === inp.dataset.targetId);
+          if (s) {
+            s.targetLearners = Math.max(0, Number(inp.value || 0));
+            saveState();
+            renderDev();
+          }
+        });
+      });
+      tbody.querySelectorAll("[data-open-school]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          session = { role: "school_admin", schoolId: btn.dataset.openSchool };
+          render();
+        });
+      });
+      tbody.querySelectorAll("[data-link-school]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const s = state.schools.find(x => x.id === btn.dataset.linkSchool);
+          if (s) showDispatch(s);
+        });
+      });
+    }
+
+    function showDispatch(sch) {
+      const link = buildJoinLink(sch);
+      const msg =
+        "EduPlan Direct School Admin Link
+" +
+        "School: " + sch.name + " (" + sch.code + ")
+" +
+        "Admin: " + sch.adminName + "
+" +
+        "6-Digit OTP: " + sch.otp + "
+" +
+        "Direct Link: " + link;
+      document.getElementById("devDispatchText").textContent = msg;
+      document.getElementById("devDispatchWrap").classList.remove("hidden");
+    }
+
+    function renderSchool() {
+      const sch = currentSchool();
+      if (!sch) return;
+      renderMatrix(sch);
+      renderStaff(sch);
+      renderAttendance(sch);
+      renderSchemes(sch);
+      renderMarks(sch);
+      renderFees(sch);
+    }
+
+    function renderMatrix(sch) {
+      const areas = sch.learningAreas || [];
+      const head = document.getElementById("matrixHead");
+      head.innerHTML =
+        "<tr><th class='sticky-name'>Learner Name</th><th>Adm No.</th><th>Grade</th>" +
+        areas.map(a => "<th class='center'>" + esc(a) + "</th>").join("") +
+        "<th>Action</th></tr>";
+
+      const body = document.getElementById("matrixBody");
+      body.innerHTML = "";
+      (sch.learners || []).forEach(lr => {
+        lr.areas = lr.areas || {};
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td class='sticky-name'>" + esc(lr.name) + "</td>" +
+          "<td>" + esc(lr.adm) + "</td>" +
+          "<td>" + esc(lr.grade) + "</td>" +
+          areas.map(a => {
+            const checked = lr.areas[a] ? "checked" : "";
+            return "<td class='center'><input type='checkbox' data-lr='" + esc(lr.id) + "' data-area='" + esc(a) + "' " + checked + " /></td>";
+          }).join("") +
+          "<td><button class='danger small' data-del-lr='" + esc(lr.id) + "'>Remove</button></td>";
+        body.appendChild(tr);
+      });
+
+      body.querySelectorAll("input[type='checkbox']").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const lr = sch.learners.find(x => x.id === cb.dataset.lr);
+          if (lr) {
+            lr.areas = lr.areas || {};
+            lr.areas[cb.dataset.area] = cb.checked;
+            saveState();
+          }
+        });
+      });
+      body.querySelectorAll("[data-del-lr]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sch.learners = sch.learners.filter(x => x.id !== btn.dataset.delLr);
+          saveState();
+          renderSchool();
+        });
+      });
+    }
+
+    function renderStaff(sch) {
+      const body = document.getElementById("staffBody");
+      body.innerHTML = "";
+      (sch.staff || []).forEach(st => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td><strong>" + esc(st.name) + "</strong></td>" +
+          "<td>" + esc(st.phone) + "</td>" +
+          "<td>" + esc(st.role) + "</td>" +
+          "<td>" + esc(st.area) + "</td>" +
+          "<td><span class='pill'>" + esc(st.otp) + "</span></td>" +
+          "<td><button class='danger small' data-del-st='" + esc(st.id) + "'>Remove</button></td>";
+        body.appendChild(tr);
+      });
+      body.querySelectorAll("[data-del-st]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sch.staff = sch.staff.filter(x => x.id !== btn.dataset.delSt);
+          saveState();
+          renderStaff(sch);
+        });
+      });
+    }
+
+    function renderAttendance(sch) {
+      const dateInput = document.getElementById("attDate");
+      if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      const day = dateInput.value;
+      sch.attendance = sch.attendance || {};
+      sch.attendance[day] = sch.attendance[day] || {};
+
+      const body = document.getElementById("attBody");
+      body.innerHTML = "";
+      (sch.learners || []).forEach(lr => {
+        const rec = sch.attendance[day][lr.id] || { am: false, pm: false };
+        let totalSess = 0;
+        let presentSess = 0;
+        Object.values(sch.attendance).forEach(dayMap => {
+          if (dayMap[lr.id]) {
+            totalSess += 2;
+            if (dayMap[lr.id].am) presentSess += 1;
+            if (dayMap[lr.id].pm) presentSess += 1;
+          }
+        });
+        const pct = totalSess ? Math.round((presentSess / totalSess) * 100) : 0;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + esc(lr.name) + "</td>" +
+          "<td>" + esc(lr.phone || "-") + "</td>" +
+          "<td class='center'><input type='checkbox' data-att-lr='" + esc(lr.id) + "' data-sess='am' " + (rec.am ? "checked" : "") + " /></td>" +
+          "<td class='center'><input type='checkbox' data-att-lr='" + esc(lr.id) + "' data-sess='pm' " + (rec.pm ? "checked" : "") + " /></td>" +
+          "<td>" + pct + "%</td>";
+        body.appendChild(tr);
+      });
+
+      body.querySelectorAll("[data-att-lr]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const id = cb.dataset.attLr;
+          sch.attendance[day][id] = sch.attendance[day][id] || { am: false, pm: false };
+          sch.attendance[day][id][cb.dataset.sess] = cb.checked;
+          saveState();
+          renderAttendance(sch);
+        });
+      });
+    }
+
+    function renderSchemes(sch) {
+      const body = document.getElementById("schemeBody");
+      body.innerHTML = "";
+      (sch.schemes || []).forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + esc(item.type) + "</td>" +
+          "<td>" + esc(item.area) + "</td>" +
+          "<td>" + esc(item.week) + "</td>" +
+          "<td>" + esc(item.topic) + "</td>" +
+          "<td><button class='danger small' data-del-sc='" + esc(item.id) + "'>Delete</button></td>";
+        body.appendChild(tr);
+      });
+      body.querySelectorAll("[data-del-sc]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sch.schemes = sch.schemes.filter(x => x.id !== btn.dataset.delSc);
+          saveState();
+          renderSchemes(sch);
+        });
+      });
+    }
+
+    function renderMarks(sch) {
+      const area = (document.getElementById("markArea").value || "General").trim();
+      const maxTotal = Math.max(1, Number(document.getElementById("markMax").value || 100));
+      sch.marks = sch.marks || {};
+      sch.marks[area] = sch.marks[area] || {};
+
+      const body = document.getElementById("marksBody");
+      body.innerHTML = "";
+      (sch.learners || []).forEach(lr => {
+        const m = sch.marks[area][lr.id] || { f: 0, s: 0 };
+        const tot = Number(m.f || 0) + Number(m.s || 0);
+        const pct = Math.round((tot / maxTotal) * 100);
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + esc(lr.name) + "</td>" +
+          "<td><input class='inline-num' type='number' min='0' value='" + Number(m.f || 0) + "' data-m-lr='" + esc(lr.id) + "' data-m-k='f' /></td>" +
+          "<td><input class='inline-num' type='number' min='0' value='" + Number(m.s || 0) + "' data-m-lr='" + esc(lr.id) + "' data-m-k='s' /></td>" +
+          "<td><strong>" + tot + " / " + maxTotal + "</strong></td>" +
+          "<td>" + pct + "%</td>";
+        body.appendChild(tr);
+      });
+      body.querySelectorAll("[data-m-lr]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const id = inp.dataset.mLr;
+          sch.marks[area][id] = sch.marks[area][id] || { f: 0, s: 0 };
+          sch.marks[area][id][inp.dataset.mK] = Math.max(0, Number(inp.value || 0));
+          saveState();
+          renderMarks(sch);
+        });
+      });
+    }
+
+    function renderFees(sch) {
+      sch.fees = sch.fees || {};
+      let sumBilled = 0;
+      let sumPaid = 0;
+      const body = document.getElementById("feesBody");
+      body.innerHTML = "";
+      (sch.learners || []).forEach(lr => {
+        const f = sch.fees[lr.id] || { billed: 0, paid: 0 };
+        const billed = Number(f.billed || 0);
+        const paid = Number(f.paid || 0);
+        const bal = billed - paid;
+        sumBilled += billed;
+        sumPaid += paid;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + esc(lr.name) + "</td>" +
+          "<td><input class='inline-num' type='number' min='0' value='" + billed + "' data-f-lr='" + esc(lr.id) + "' data-f-k='billed' /></td>" +
+          "<td><input class='inline-num' type='number' min='0' value='" + paid + "' data-f-lr='" + esc(lr.id) + "' data-f-k='paid' /></td>" +
+          "<td><strong>KES " + bal.toLocaleString() + "</strong></td>";
+        body.appendChild(tr);
+      });
+      const pct = sumBilled ? Math.min(100, Math.round((sumPaid / sumBilled) * 100)) : 0;
+      document.getElementById("feeSummaryText").textContent =
+        "Collected KES " + sumPaid.toLocaleString() + " of KES " + sumBilled.toLocaleString() + " (" + pct + "%)";
+      document.getElementById("feeProgressBar").style.width = pct + "%";
+
+      body.querySelectorAll("[data-f-lr]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const id = inp.dataset.fLr;
+          sch.fees[id] = sch.fees[id] || { billed: 0, paid: 0 };
+          sch.fees[id][inp.dataset.fK] = Math.max(0, Number(inp.value || 0));
+          saveState();
+          renderFees(sch);
+        });
+      });
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "eduplan_backup.json";
+      a.click();
+    }
+
+    function importJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = Object.assign(defaultState(), parsed);
+          saveState();
+          render();
+          alert("Backup restored.");
+        } catch (e) {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Event bindings
+    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+      const html = "<!DOCTYPE html>
+" + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+    });
+
+    document.getElementById("saveDevPasscodeBtn").addEventListener("click", () => {
+      const val = document.getElementById("newDevPasscode").value.trim();
+      if (val.length < 4) {
+        alert("Enter at least 4 characters.");
+        return;
+      }
+      state.devPasscode = val;
+      saveState();
+      session = { role: "dev" };
+      render();
+    });
+
+    document.getElementById("loginRoleSelect").addEventListener("change", populateLoginAccounts);
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const role = document.getElementById("loginRoleSelect").value;
+      const acc = document.getElementById("loginAccountSelect").value;
+      const secret = document.getElementById("loginSecretInput").value.trim();
+      const msg = document.getElementById("authMsg");
+      msg.textContent = "";
+
+      if (role === "dev") {
+        if (!state.devPasscode) {
+          msg.textContent = "Set your Master Developer Passcode first.";
+          return;
+        }
+        if (secret === state.devPasscode) {
+          session = { role: "dev" };
+          render();
+        } else {
+          msg.textContent = "Wrong Master Developer passcode.";
+        }
+      } else if (role === "school_admin") {
+        const sch = state.schools.find(s => s.id === acc);
+        if (!sch) {
+          msg.textContent = "Select a registered school.";
+          return;
+        }
+        if (secret === sch.otp || (sch.adminPin && secret === sch.adminPin)) {
+          session = { role: "school_admin", schoolId: sch.id };
+          render();
+        } else {
+          msg.textContent = "Invalid School Admin passcode or OTP.";
+        }
+      } else {
+        const parts = (acc || "").split("::");
+        const sch = state.schools.find(s => s.id === parts[0]);
+        const st = sch && (sch.staff || []).find(x => x.id === parts[1]);
+        if (st && secret === st.otp) {
+          session = { role: "staff", schoolId: sch.id, staffId: st.id };
+          render();
+        } else {
+          msg.textContent = "Invalid 6-digit staff OTP.";
+        }
+      }
+    });
+
+    document.getElementById("linkJoinBtn").addEventListener("click", () => {
+      if (!pendingJoin) return;
+      const otp = document.getElementById("linkOtpInput").value.trim();
+      const pin = document.getElementById("linkAdminPin").value.trim();
+      if (otp !== String(pendingJoin.otp || "")) {
+        alert("OTP does not match this link.");
+        return;
+      }
+      const sch = ensureSchoolFromJoin(pendingJoin);
+      if (pin.length >= 4) sch.adminPin = pin;
+      saveState();
+      pendingJoin = null;
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      session = { role: "school_admin", schoolId: sch.id };
+      render();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      session = null;
+      render();
+    });
+
+    document.getElementById("devAddSchoolBtn").addEventListener("click", () => {
+      const name = document.getElementById("devSchoolName").value.trim();
+      const code = document.getElementById("devSchoolCode").value.trim();
+      if (!name || !code) {
+        alert("Enter school name and code.");
+        return;
+      }
+      state.baseUrl = document.getElementById("devBaseUrl").value.trim() || state.baseUrl;
+      const sch = {
+        id: "sch_" + Date.now(),
+        name,
+        code,
+        adminName: document.getElementById("devAdminName").value.trim() || "School Admin",
+        adminPhone: document.getElementById("devAdminPhone").value.trim(),
+        otp: genOtp(),
+        adminPin: "",
+        targetLearners: Math.max(0, Number(document.getElementById("devTargetLearners").value || 0)),
+        learningAreas: [...PRESETS["Upper Primary (G4-G6)"]],
+        learners: [],
+        staff: [],
+        attendance: {},
+        schemes: [],
+        marks: {},
+        fees: {}
+      };
+      state.schools.push(sch);
+      saveState();
+      renderDev();
+      showDispatch(sch);
+    });
+
+    document.getElementById("copyDispatchBtn").addEventListener("click", () => {
+      const txt = document.getElementById("devDispatchText").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      alert("Dispatch message copied.");
+    });
+
+    document.getElementById("schoolNav").querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("schoolNav").querySelectorAll("button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    document.getElementById("addLearnerBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      const name = document.getElementById("learnerName").value.trim();
+      if (!sch || !name) return;
+      const areasObj = {};
+      (sch.learningAreas || []).forEach(a => { areasObj[a] = true; });
+      sch.learners.push({
+        id: "lr_" + Date.now(),
+        name,
+        adm: document.getElementById("learnerAdm").value.trim() || "ADM-" + (sch.learners.length + 1),
+        grade: document.getElementById("learnerGrade").value,
+        phone: document.getElementById("learnerParentPhone").value.trim(),
+        areas: areasObj
+      });
+      document.getElementById("learnerName").value = "";
+      document.getElementById("learnerAdm").value = "";
+      saveState();
+      renderSchool();
+    });
+
+    document.getElementById("applyPresetBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      const lvl = document.getElementById("presetLevelSelect").value;
+      if (!sch || !PRESETS[lvl]) return;
+      sch.learningAreas = [...PRESETS[lvl]];
+      saveState();
+      renderMatrix(sch);
+    });
+
+    document.getElementById("addCustomAreaBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      const col = document.getElementById("customAreaInput").value.trim();
+      if (!sch || !col) return;
+      if (!sch.learningAreas.includes(col)) sch.learningAreas.push(col);
+      document.getElementById("customAreaInput").value = "";
+      saveState();
+      renderMatrix(sch);
+    });
+
+    document.getElementById("checkAllAreasBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      if (!sch) return;
+      sch.learners.forEach(lr => {
+        lr.areas = lr.areas || {};
+        sch.learningAreas.forEach(a => { lr.areas[a] = true; });
+      });
+      saveState();
+      renderMatrix(sch);
+    });
+
+    document.getElementById("exportMatrixCsvBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      if (!sch) return;
+      const areas = sch.learningAreas || [];
+      const rows = [["Learner Name", "Adm No.", "Grade", ...areas]];
+      sch.learners.forEach(lr => {
+        rows.push([lr.name, lr.adm, lr.grade, ...areas.map(a => (lr.areas && lr.areas[a] ? "Yes" : "No"))]);
+      });
+      const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("
+");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "eduplan_learning_areas_matrix.csv";
+      a.click();
+    });
+
+    document.getElementById("addStaffBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      const name = document.getElementById("staffName").value.trim();
+      if (!sch || !name) return;
+      sch.staff.push({
+        id: "st_" + Date.now(),
+        name,
+        phone: document.getElementById("staffPhone").value.trim(),
+        role: document.getElementById("staffRole").value.trim(),
+        area: document.getElementById("staffArea").value.trim(),
+        otp: genOtp()
+      });
+      document.getElementById("staffName").value = "";
+      saveState();
+      renderStaff(sch);
+    });
+
+    document.getElementById("attDate").addEventListener("change", () => {
+      const sch = currentSchool();
+      if (sch) renderAttendance(sch);
+    });
+
+    document.getElementById("addSchemeBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      const topic = document.getElementById("schemeTopic").value.trim();
+      if (!sch || !topic) return;
+      sch.schemes.push({
+        id: "sc_" + Date.now(),
+        type: document.getElementById("schemeType").value,
+        area: document.getElementById("schemeArea").value.trim(),
+        week: document.getElementById("schemeWeek").value.trim(),
+        topic
+      });
+      document.getElementById("schemeTopic").value = "";
+      saveState();
+      renderSchemes(sch);
+    });
+
+    document.getElementById("markArea").addEventListener("change", () => {
+      const sch = currentSchool();
+      if (sch) renderMarks(sch);
+    });
+    document.getElementById("markMax").addEventListener("change", () => {
+      const sch = currentSchool();
+      if (sch) renderMarks(sch);
+    });
+
+    document.getElementById("updateSchoolPinBtn").addEventListener("click", () => {
+      const sch = currentSchool();
+      const pin = document.getElementById("schoolAdminPinUpdate").value.trim();
+      if (!sch || pin.length < 4) {
+        alert("Enter at least 4 characters.");
+        return;
+      }
+      sch.adminPin = pin;
+      document.getElementById("schoolAdminPinUpdate").value = "";
+      saveState();
+      alert("School Admin passcode saved.");
+    });
+
+    document.getElementById("saveSyncBtn").addEventListener("click", () => {
+      state.syncEndpoint = document.getElementById("syncEndpointInput").value.trim();
+      state.syncToken = document.getElementById("syncTokenInput").value.trim();
+      saveState();
+      document.getElementById("syncStatus").textContent = "Saved.";
+      render();
+    });
+
+    async function pushOnline() {
+      if (!state.syncEndpoint) return;
+      const headers = { "Content-Type": "application/json" };
+      if (state.syncToken) headers["Authorization"] = "Bearer " + state.syncToken;
+      await fetch(state.syncEndpoint, { method: "PUT", headers, body: JSON.stringify(state) });
+      alert("Pushed online.");
+    }
+
+    async function pullOnline() {
+      if (!state.syncEndpoint) return;
+      const headers = {};
+      if (state.syncToken) headers["Authorization"] = "Bearer " + state.syncToken;
+      const res = await fetch(state.syncEndpoint, { headers });
+      const data = await res.json();
+      state = Object.assign(defaultState(), data);
+      saveState();
+      render();
+      alert("Pulled online.");
+    }
+
+    document.getElementById("headerPushBtn").addEventListener("click", pushOnline);
+    document.getElementById("headerPullBtn").addEventListener("click", pullOnline);
+    document.getElementById("exportBackupBtnDev").addEventListener("click", exportJsonBackup);
+    document.getElementById("exportBackupBtnSchool").addEventListener("click", exportJsonBackup);
+    document.getElementById("importBackupInputDev").addEventListener("change", e => importJsonFile(e.target.files[0]));
+    document.getElementById("importBackupInputSchool").addEventListener("change", e => importJsonFile(e.target.files[0]));
+
+    pendingJoin = parseJoinHash();
+    render();
+  </script>
+</body>
+</html>
