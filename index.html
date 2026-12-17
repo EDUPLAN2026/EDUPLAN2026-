@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EduPlan v26 - Passcode-Gated Developer, School Admin &amp; Staff Dashboards</title>
+<title>EduPlan v28 - Unified School Operations</title>
 <style>
   :root {
     --bg: #f3f6fa;
@@ -312,10 +312,467 @@
   .login-tab.staff.active { background: var(--staff); border-color: var(--staff); color: #fff; }
   .login-wrap .gate-card { width: 100%; margin: 10px auto; }
   @media print { body.print-plan .main > :not(.lp-print) { display: none !important; } }
+
+  /* Vibrant EduPlan visual system */
+  :root {
+    --bg: #eef4ff;
+    --text: #172554;
+    --border: #dbe5f4;
+  }
+  body {
+    background:
+      radial-gradient(circle at 92% 8%, rgba(56,189,248,.14), transparent 22rem),
+      radial-gradient(circle at 8% 92%, rgba(167,139,250,.12), transparent 25rem),
+      var(--bg);
+  }
+  .sidebar {
+    background:
+      linear-gradient(180deg, rgba(49,46,129,.35), transparent 22rem),
+      linear-gradient(160deg, #172554 0%, #1e3a8a 58%, #312e81 100%);
+    border-right: 1px solid rgba(255,255,255,.12);
+  }
+  .brand h1 {
+    background: linear-gradient(90deg, #fff 10%, #67e8f9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .side-label { color: #c7d2fe; }
+  .dash-btn {
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 8px 20px rgba(15,23,42,.12);
+  }
+  .dash-btn.dev { background: linear-gradient(135deg, #2563eb, #4f46e5); }
+  .dash-btn.admin { background: linear-gradient(135deg, #059669, #14b8a6); }
+  .dash-btn.staff { background: linear-gradient(135deg, #0891b2, #2563eb); }
+  .dash-btn.director { background: linear-gradient(135deg, #7c3aed, #db2777); }
+  .dash-btn:not(.active) { filter: saturate(.72); opacity: .88; }
+  .dash-btn:hover, .mod-link:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 9px 22px rgba(15,23,42,.18);
+  }
+  .mod-link {
+    border-radius: 9px;
+    transition: .18s ease;
+  }
+  .mod-link.active {
+    background: linear-gradient(90deg, rgba(56,189,248,.28), rgba(99,102,241,.24));
+    border-color: #60a5fa;
+  }
+  .btn-side {
+    background: rgba(255,255,255,.08);
+    border-color: rgba(255,255,255,.14);
+  }
+  .btn-side:hover { background: rgba(255,255,255,.16); }
+  .banner.dev {
+    background: linear-gradient(120deg, #1d4ed8, #2563eb 55%, #06b6d4);
+    box-shadow: 0 14px 34px rgba(37,99,235,.18);
+  }
+  .banner.admin {
+    background: linear-gradient(120deg, #15803d, #10b981 58%, #22d3ee);
+    box-shadow: 0 14px 34px rgba(16,185,129,.16);
+  }
+  .banner.staff {
+    background: linear-gradient(120deg, #0f766e, #06b6d4 58%, #6366f1);
+    box-shadow: 0 14px 34px rgba(6,182,212,.16);
+  }
+  .card {
+    border-color: #dfe7f3;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(49,78,135,.07);
+  }
+  .card-head h3 {
+    color: #1e3a8a;
+  }
+  .gate-card.dev {
+    background: linear-gradient(145deg, #eff6ff, #eef2ff);
+  }
+  .gate-card.admin {
+    background: linear-gradient(145deg, #f0fdf4, #ecfeff);
+  }
+  .gate-card.staff {
+    background: linear-gradient(145deg, #ecfeff, #eef2ff);
+  }
+  input, select, textarea {
+    border-color: #cbdaf0;
+    background: rgba(255,255,255,.96);
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #60a5fa;
+    outline: 3px solid rgba(96,165,250,.15);
+  }
+  .btn {
+    transition: .18s ease;
+    box-shadow: 0 6px 14px rgba(15,23,42,.10);
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+  .btn.dev { background: linear-gradient(135deg, #2563eb, #4f46e5); }
+  .btn.admin { background: linear-gradient(135deg, #059669, #14b8a6); }
+  .btn.staff { background: linear-gradient(135deg, #0891b2, #6366f1); }
+  .btn.warn { background: linear-gradient(135deg, #d97706, #f59e0b); }
+  .btn.danger { background: linear-gradient(135deg, #dc2626, #ec4899); }
+  .login-wrap {
+    background:
+      radial-gradient(circle at 18% 20%, rgba(96,165,250,.30), transparent 20rem),
+      radial-gradient(circle at 82% 80%, rgba(45,212,191,.22), transparent 22rem),
+      linear-gradient(135deg, #eff6ff, #f5f3ff 50%, #ecfeff);
+  }
+  .login-brand h1 {
+    background: linear-gradient(90deg, #2563eb, #0891b2 48%, #7c3aed);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .login-tab {
+    transition: .18s ease;
+  }
+  .login-tab.dev.active { background: linear-gradient(135deg, #2563eb, #4f46e5); }
+  .login-tab.admin.active { background: linear-gradient(135deg, #059669, #14b8a6); }
+  .login-tab.staff.active { background: linear-gradient(135deg, #0891b2, #6366f1); }
+  table {
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  thead th {
+    background: linear-gradient(180deg, #eef6ff, #eaf0fb);
+  }
+  tbody tr:nth-child(even) td {
+    background: #f8fbff;
+  }
+  tbody tr:hover td {
+    background: #edf7ff;
+  }
+
+  /* Premium spacing and polish */
+  body {
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .sidebar {
+    box-shadow: 12px 0 34px rgba(30,58,138,.10);
+  }
+  .brand {
+    margin: -18px -16px 4px;
+    padding: 22px 16px 18px;
+    border-bottom: 1px solid rgba(255,255,255,.09);
+  }
+  .brand h1 {
+    font-size: 1.42rem;
+    letter-spacing: -.5px;
+  }
+  .brand p {
+    color: #c7d2fe;
+  }
+  .side-label {
+    margin: 10px 4px 7px;
+    font-size: .68rem;
+  }
+  .dash-btn {
+    min-height: 58px;
+    transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+  }
+  .mod-list {
+    gap: 4px;
+  }
+  .mod-link {
+    min-height: 34px;
+  }
+  .main {
+    background: transparent;
+  }
+  .banner {
+    min-height: 118px;
+    border-radius: 16px;
+    padding: 22px 24px;
+  }
+  .banner h2 {
+    letter-spacing: -.4px;
+  }
+  .banner p {
+    max-width: 760px;
+  }
+  .session-pill {
+    border: 1px solid rgba(255,255,255,.18);
+    backdrop-filter: blur(8px);
+  }
+  .card {
+    padding: 18px 20px;
+  }
+  .gate-card {
+    max-width: 520px;
+  }
+  .gate-card .card-head {
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(37,99,235,.10);
+  }
+  .login-brand {
+    margin-bottom: 20px;
+  }
+  .login-brand h1 {
+    font-size: 2.35rem;
+    letter-spacing: -1.5px;
+  }
+  .login-brand p {
+    font-size: .92rem;
+  }
+  .login-tabs {
+    max-width: 520px;
+  }
+  .login-tab {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+  .login-wrap .gate-card {
+    max-width: 520px;
+    border-radius: 18px;
+  }
+  .pin-wrap .btn,
+  .card .btn {
+    min-height: 38px;
+  }
+  input, select, textarea {
+    min-height: 40px;
+  }
+  textarea {
+    min-height: 96px;
+  }
+  table {
+    border: 1px solid #e2e8f0;
+  }
+  th {
+    color: #334155;
+  }
+  .tool-row {
+    margin-top: auto;
+  }
+
+  @media (max-width: 860px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+    }
+    .sidebar {
+      position: fixed;
+      left: -290px;
+      width: 290px;
+      z-index: 40;
+      transition: left .22s ease;
+      box-shadow: 18px 0 40px rgba(15,23,42,.22);
+    }
+    .sidebar.open {
+      left: 0;
+    }
+    .sidebar.open::after {
+      content: "";
+      position: fixed;
+      inset: 0 0 0 290px;
+      background: rgba(15,23,42,.28);
+      z-index: -1;
+    }
+    .brand {
+      margin: -12px -8px 4px;
+      padding-left: 14px;
+    }
+    .main {
+      padding: 12px 10px 24px;
+    }
+    .banner {
+      min-height: 0;
+      padding: 18px;
+    }
+    .card {
+      padding: 14px;
+    }
+  }
+  .mobile-sidebar-toggle {
+    display: none;
+  }
+  @media (max-width: 860px) {
+    .mobile-sidebar-toggle {
+      position: fixed;
+      left: 12px;
+      top: 12px;
+      z-index: 45;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      box-shadow: 0 10px 24px rgba(37,99,235,.22);
+      font-size: 18px;
+    }
+  }
+  .app-shell.login-mode .mobile-sidebar-toggle {
+    display: none;
+  }
+
+  /* Eduu AI chatbot */
+  .eduu-launcher {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 90;
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    border: 3px solid rgba(255,255,255,.9);
+    border-radius: 50%;
+    color: #fff;
+    background: linear-gradient(135deg, #2563eb, #7c3aed 55%, #ec4899);
+    box-shadow: 0 14px 34px rgba(79,70,229,.30);
+    cursor: pointer;
+    font-size: 0;
+  }
+  .eduu-launcher::before {
+    content: "E";
+    font-size: 25px;
+    font-weight: 800;
+  }
+  .eduu-launcher.open {
+    transform: rotate(45deg);
+  }
+  .eduu-launcher.open::before {
+    content: "+";
+  }
+  .eduu-panel {
+    position: fixed;
+    right: 24px;
+    bottom: 94px;
+    z-index: 89;
+    width: min(390px, calc(100vw - 32px));
+    height: min(560px, calc(100vh - 124px));
+    display: none;
+    overflow: hidden;
+    border: 1px solid rgba(203,213,225,.9);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(30,41,59,.24);
+  }
+  .eduu-panel.open {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  .eduu-header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 15px 16px;
+    color: #fff;
+    background: linear-gradient(120deg, #2563eb, #4f46e5 58%, #7c3aed);
+  }
+  .eduu-avatar {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border: 2px solid rgba(255,255,255,.75);
+    border-radius: 50%;
+    background: rgba(255,255,255,.16);
+    font-weight: 800;
+  }
+  .eduu-header strong,
+  .eduu-header span {
+    display: block;
+  }
+  .eduu-header strong { font-size: 15px; }
+  .eduu-header span { margin-top: 2px; color: #dbeafe; font-size: 11px; }
+  .eduu-status {
+    margin-left: auto;
+    width: 9px;
+    height: 9px;
+    border: 2px solid rgba(255,255,255,.7);
+    border-radius: 50%;
+    background: #34d399;
+  }
+  .eduu-messages {
+    overflow-y: auto;
+    padding: 16px;
+    background:
+      radial-gradient(circle at 100% 0, rgba(96,165,250,.10), transparent 12rem),
+      #f8fafc;
+  }
+  .eduu-message {
+    max-width: 84%;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .eduu-message.bot {
+    border: 1px solid #e2e8f0;
+    border-bottom-left-radius: 4px;
+    color: #1e293b;
+    background: #fff;
+  }
+  .eduu-message.user {
+    margin-left: auto;
+    border-bottom-right-radius: 4px;
+    color: #fff;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+  }
+  .eduu-quick {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 16px 0;
+    background: #f8fafc;
+  }
+  .eduu-quick button {
+    flex: 0 0 auto;
+    border: 1px solid #dbe4f2;
+    border-radius: 999px;
+    padding: 6px 9px;
+    color: #475569;
+    background: #fff;
+    font-size: 10px;
+  }
+  .eduu-composer {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    background: #f8fafc;
+  }
+  .eduu-composer input {
+    min-height: 44px;
+    flex: 1;
+    border: 1px solid #dbe4f2;
+    border-radius: 12px;
+    padding: 0 12px;
+    outline: none;
+  }
+  .eduu-composer input:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96,165,250,.12);
+  }
+  .eduu-send {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    color: #fff;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+  }
+  @media (max-width: 560px) {
+    .eduu-launcher { right: 16px; bottom: 16px; }
+    .eduu-panel {
+      right: 8px;
+      bottom: 82px;
+      width: calc(100vw - 16px);
+      height: calc(100vh - 98px);
+    }
+  }
 </style>
 </head>
 <body>
 <div class="app-shell">
+  <button class="mobile-sidebar-toggle" id="mobile-sidebar-toggle" type="button" aria-label="Open navigation">☰</button>
   <aside class="sidebar">
     <div class="brand">
       <h1>EduPlan v28</h1>
@@ -872,21 +1329,6 @@ function updateDevPasscode(e) {
   const next = document.getElementById("dev-new-pin").value.trim();
   if (!next) return;
   state.developerPasscode = next;
-  saveState();
-  render();
-}
-
-function addSchool(e) {
-  e.preventDefault();
-  state.schools.push({
-    code: document.getElementById("sch-code").value.trim().toUpperCase(),
-    name: document.getElementById("sch-name").value.trim(),
-    location: document.getElementById("sch-loc").value.trim(),
-    phone: document.getElementById("sch-phone").value.trim(),
-    email: document.getElementById("sch-email").value.trim(),
-    adminPin: document.getElementById("sch-pin").value.trim(),
-    status: "Active"
-  });
   saveState();
   render();
 }
@@ -1512,11 +1954,19 @@ function genOtp() { const a = new Uint32Array(1); crypto.getRandomValues(a); ret
 const credCell = o => o.mustChange ? (String(o.adminPin || o.pin) === String(o.phone || "").replace(/\D/g, "") ? "Default code (registered phone number) - must change at sign-in" : "OTP sent - awaiting first sign-in") : "Personal code set";
 function addSchool(e) {
   e.preventDefault();
-  const code = gv("sch-code").toUpperCase(), otp = genOtp();
+  const code = gv("sch-code").trim().toUpperCase();
+  const name = gv("sch-name").trim();
+  const location = gv("sch-loc").trim();
+  const phone = gv("sch-phone").trim();
+  const email = gv("sch-email").trim();
+  const otp = genOtp();
+  if (!name || !location || !phone) { alert("Enter the school name, location and school admin phone number."); return; }
+  if (!/^[A-Z0-9-]+$/.test(code)) { alert("Use letters, numbers and hyphens in the school code."); return; }
   if (state.schools.some(s => s.code === code)) { alert("A school with code " + code + " already exists."); return; }
-  const s = { code, name: gv("sch-name"), location: gv("sch-loc"), phone: gv("sch-phone"), email: gv("sch-email"), adminPin: otp, mustChange: true, status: "Active" };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert("Enter a valid school email address."); return; }
+  const s = { code, name, location, phone, email, adminPin: otp, mustChange: true, status: "Active" };
   state.schools.push(s); saveState(); render();
-  offerCode(s.name + " administration", s.phone, s.email, "EduPlan: " + s.name + " is registered. School code " + s.code + ". Your one-time School Admin code is " + otp + ". Sign in on the School Admin tab with your school name or code and this access code, then set your own code.");
+  offerCode(s.name + " administration", s.phone, s.email, "EduPlan: " + s.name + " is registered. School code " + s.code + ". Your one-time School Admin code is " + otp + ". Sign in on the School Admin tab with your school name or code and this access code, then set your own code.", s.code);
 }
 function resetSchoolPin(i) {
   const s = state.schools[i], otp = genOtp();
@@ -1584,11 +2034,45 @@ function removeAllSchemes() {
 /* ===== Send codes by SMS, WhatsApp or Email ===== */
 let pendingMsg = null;
 const waNum = n => { const d = String(n || "").replace(/\D/g, ""); return d.startsWith("0") ? (state.countryCode || "254") + d.slice(1) : d; };
+function openSentSchoolDashboard(schoolCode) {
+  const school = state.schools.find(s => s.code === schoolCode);
+  if (!school) { alert("This school is no longer registered."); return; }
+  if (school.status === "Paused") { alert("This school is currently paused."); return; }
+  sessionAuth.admin = {
+    schoolCode: school.code,
+    schoolName: school.name,
+    cred: "school",
+    mustSetPin: !!school.mustChange
+  };
+  activeRole = "admin";
+  activeModule = "all";
+  const overlay = document.getElementById("send-code-overlay");
+  if (overlay) overlay.remove();
+  render();
+}
 async function sendMsg(ch, to, text, subject) {
   if (!to) { alert("No " + (ch === "email" ? "email address" : "phone number") + " on file."); return; }
-  if (state.smsGateway) {
+  const gateway = state.smsGateway || "";
+  try {
+    const r = await fetch("send_code.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        channel: ch,
+        to: ch === "email" ? to : (ch === "whatsapp" ? waNum(to) : String(to).replace(/\s/g, "")),
+        subject: subject || "EduPlan",
+        message: text
+      })
+    });
+    if (r.ok) {
+      alert("Sent by " + ch + " to " + to);
+      return;
+    }
+  } catch (e) {}
+
+  if (gateway) {
     try {
-      const r = await fetch(state.smsGateway, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: ch, to: ch === "email" ? to : (ch === "whatsapp" ? waNum(to) : String(to).replace(/\s/g, "")), subject: subject || "EduPlan", message: text }) });
+      const r = await fetch(gateway, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: ch, to: ch === "email" ? to : (ch === "whatsapp" ? waNum(to) : String(to).replace(/\s/g, "")), subject: subject || "EduPlan", message: text }) });
       alert(r.ok ? "Sent by " + ch + " to " + to : "Gateway error " + r.status);
     } catch (e) { alert("Could not reach the messaging gateway."); }
     return;
@@ -1598,14 +2082,16 @@ async function sendMsg(ch, to, text, subject) {
   else sendSMS(to, text);
 }
 function sendPm(ch) { const m = pendingMsg; if (m) sendMsg(ch, ch === "email" ? m.email : m.phone, m.text, "Your EduPlan sign-in code"); }
-function offerCode(who, phone, email, text) {
+function offerCode(who, phone, email, text, schoolCode = "") {
   const old = document.getElementById("send-code-overlay"); if (old) old.remove();
-  pendingMsg = { phone, email, text };
+  pendingMsg = { phone, email, text, schoolCode };
   const d = document.createElement("div");
   d.id = "send-code-overlay";
   d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
   d.innerHTML = `<div class="card" style="max-width:420px;width:100%"><h3>Send sign-in code to ${esc(who)}</h3>
     <p class="hint">The one-time code is already written into the message. Choose how to send it.</p>
+    ${schoolCode ? `<div class="hint" style="margin:8px 0"><strong>School:</strong> ${esc(who.replace(" administration", ""))}<br><strong>Code:</strong> ${esc(schoolCode)}</div>
+      <button class="btn admin" onclick="openSentSchoolDashboard('${esc(schoolCode)}')">Open School Dashboard</button>` : ""}
     <div style="display:flex;flex-direction:column;gap:8px">
       <button class="btn staff" ${phone ? "" : "disabled"} onclick="sendPm('sms')">${phone ? "Send by SMS (" + esc(phone) + ")" : "SMS - no phone on file"}</button>
       <button class="btn staff" ${phone ? "" : "disabled"} onclick="sendPm('whatsapp')">${phone ? "Send by WhatsApp (" + esc(phone) + ")" : "WhatsApp - no phone on file"}</button>
@@ -1643,6 +2129,12 @@ function loginFailed(role, text) {
   t.n++;
   if (t.n >= 5) { t.n = 0; t.until = Date.now() + 30000; text = "Too many failed attempts. Wait 30 seconds, then try again."; }
   document.getElementById("gate-msg").textContent = text;
+}
+function enterDeveloperDemo() {
+  const passcode = document.getElementById("gate-dev-pin");
+  if (!passcode) return;
+  passcode.value = state.developerPasscode;
+  unlockDev({ preventDefault() {} });
 }
 unlockDev = function (e) {
   e.preventDefault();
@@ -1690,6 +2182,7 @@ function loginForm(role) {
     <label for="gate-dev-pin">Developer Passcode</label>
     <div class="pin-wrap"><input id="gate-dev-pin" type="password" placeholder="Enter Developer passcode" autocomplete="off" required><button type="button" class="btn light" onclick="toggleVisibility('gate-dev-pin')">View</button></div>
     <div style="margin-top:12px"><button type="submit" class="btn dev">Sign In as Developer</button></div>
+    <div style="margin-top:10px"><button type="button" class="btn light" onclick="enterDeveloperDemo()">Open Developer Demo</button></div>
     <p class="msg err" id="gate-msg"></p>
     <p class="hint">Platform owner access. You can change the passcode inside the Developer dashboard.</p></form>`;
   if (role === "admin") return `<form onsubmit="unlockAdmin(event)">
@@ -2004,6 +2497,7 @@ loginForm = function (role) {
     <label for="gate-dev-pin">Developer Passcode</label>
     <div class="pin-wrap"><input id="gate-dev-pin" type="password" placeholder="Enter Developer passcode" autocomplete="off" required><button type="button" class="btn light" onclick="toggleVisibility('gate-dev-pin')">View</button></div>
     <div style="margin-top:12px"><button type="submit" class="btn dev">Sign In as Developer</button></div>
+    <div style="margin-top:10px"><button type="button" class="btn light" onclick="enterDeveloperDemo()">Open Developer Demo</button></div>
     <p class="msg err" id="gate-msg"></p>
     <p class="hint">Platform owner access. You can change the passcode inside the Developer dashboard.</p></form>`;
   if (role === "admin") return `<form onsubmit="unlockAdmin(event)">
@@ -2195,9 +2689,9 @@ const OTP_ICONS = {
   email: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 };
 const OTP_LABEL = { sms: "SMS", whatsapp: "WhatsApp", email: "Email" };
-offerCode = function (who, phone, email, text) {
+offerCode = function (who, phone, email, text, schoolCode = "") {
   const old = document.getElementById("send-code-overlay"); if (old) old.remove();
-  pendingMsg = { phone, email, text };
+  pendingMsg = { phone, email, text, schoolCode };
   const m = String(text).match(/\b(\d{6})\b/), code = m ? m[1] : "";
   const ch = (id, bg, to) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;text-align:center">
     <button type="button" ${to ? "" : "disabled"} onclick="sendPm('${id}')" aria-label="Send by ${OTP_LABEL[id]}" title="${to ? "Send by " + OTP_LABEL[id] : "No " + (id === "email" ? "email address" : "phone number") + " on file"}"
@@ -2211,6 +2705,8 @@ offerCode = function (who, phone, email, text) {
     ${code ? `<div style="display:flex;justify-content:center;gap:6px;margin:10px 0 4px">${code.split("").map(c => `<span style="width:40px;height:50px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;border:2px solid var(--border);border-radius:8px;background:#fff">${c}</span>`).join("")}</div>
       <button type="button" class="btn light" id="otp-copy" onclick="otpCopy('${code}')">Copy code</button>` : ""}
     <p class="hint">The code is already written into the message. Tap an icon to send it.</p>
+    ${schoolCode ? `<div class="hint" style="margin:8px 0"><strong>School:</strong> ${esc(who.replace(" administration", ""))}<br><strong>School Code:</strong> ${esc(schoolCode)}</div>
+      <button type="button" class="btn admin" onclick="openSentSchoolDashboard('${schoolCode.replace(/[^A-Z0-9-]/g, "")}')">Open School Dashboard</button>` : ""}
     <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0">${ch("sms", "#2563eb", phone)}${ch("whatsapp", "#16a34a", phone)}${ch("email", "#dc2626", email)}</div>
     <p class="msg ok" id="otp-status"></p>
     <button type="button" class="btn light" onclick="document.getElementById('send-code-overlay').remove()">Done</button></div>`;
@@ -2788,6 +3284,136 @@ function gmCard() {
 }
 const _adminGm = renderAdminView;
 renderAdminView = function () { const h = _adminGm(); return sessionAuth.admin.mustSetPin ? h : h + gmCard(); };
+
+(function () {
+  const toggle = document.getElementById("mobile-sidebar-toggle");
+  const sidebar = document.querySelector(".sidebar");
+  if (!toggle || !sidebar) return;
+  toggle.addEventListener("click", () => sidebar.classList.toggle("open"));
+  document.addEventListener("click", event => {
+    if (window.innerWidth > 860 || !sidebar.classList.contains("open")) return;
+    if (!sidebar.contains(event.target) && event.target !== toggle) sidebar.classList.remove("open");
+  });
+  document.querySelectorAll(".mod-link, .dash-btn").forEach(button => {
+    button.addEventListener("click", () => sidebar.classList.remove("open"));
+  });
+})();
+
+(function () {
+  const launcher = document.createElement("button");
+  launcher.type = "button";
+  launcher.className = "eduu-launcher";
+  launcher.id = "eduu-launcher";
+  launcher.setAttribute("aria-label", "Open Eduu AI chatbot");
+  launcher.setAttribute("aria-expanded", "false");
+
+  const panel = document.createElement("section");
+  panel.className = "eduu-panel";
+  panel.id = "eduu-panel";
+  panel.setAttribute("aria-label", "Eduu chatbot");
+  panel.innerHTML = `
+    <header class="eduu-header">
+      <div class="eduu-avatar">E</div>
+      <div><strong>Eduu</strong><span>EduPlan school assistant</span></div>
+      <div class="eduu-status" title="Online"></div>
+    </header>
+    <div class="eduu-messages" id="eduu-messages">
+      <div class="eduu-message bot">Hello! I'm Eduu. I can help with schools, CBC plans, learner records, attendance, fees, reports, and EduPlan navigation.</div>
+    </div>
+    <div>
+      <div class="eduu-quick">
+        <button type="button" data-eduu="How do I register a school?">Register a school</button>
+        <button type="button" data-eduu="Help me create a Grade 7 scheme of work">Create a scheme</button>
+        <button type="button" data-eduu="How do I mark attendance?">Mark attendance</button>
+        <button type="button" data-eduu="Explain learner statements">Learner reports</button>
+      </div>
+      <form class="eduu-composer" id="eduu-form">
+        <input id="eduu-input" autocomplete="off" placeholder="Ask Eduu anything..." aria-label="Message Eduu" />
+        <button class="eduu-send" type="submit" aria-label="Send message">➤</button>
+      </form>
+    </div>`;
+
+  document.body.appendChild(launcher);
+  document.body.appendChild(panel);
+
+  const messages = document.getElementById("eduu-messages");
+  const input = document.getElementById("eduu-input");
+
+  function addMessage(text, type) {
+    const bubble = document.createElement("div");
+    bubble.className = "eduu-message " + type;
+    bubble.textContent = text;
+    messages.appendChild(bubble);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  launcher.addEventListener("click", () => {
+    const open = panel.classList.toggle("open");
+    launcher.classList.toggle("open", open);
+    launcher.setAttribute("aria-expanded", String(open));
+    launcher.setAttribute("aria-label", open ? "Close Eduu AI chatbot" : "Open Eduu AI chatbot");
+    if (open) setTimeout(() => input.focus(), 50);
+  });
+
+  function localEduuReply(text) {
+    const q = text.toLowerCase();
+    if (q.includes("register") && q.includes("school")) {
+      return "To register a school:\n1. Sign in to the Developer Dashboard.\n2. Open Registered Schools Registry.\n3. Enter the school name, code, location, phone and email.\n4. Select Register School.\n\nThe system creates a separate access record for that school.";
+    }
+    if (q.includes("attendance") || q.includes("register")) {
+      return "For attendance:\n1. Open the School Admin or Staff dashboard.\n2. Select Daily Class Register.\n3. Choose the grade and date.\n4. Mark Present or Absent for each learner.\n5. Save the register.\n\nYou can also use All Present for a fast bulk entry.";
+    }
+    if (q.includes("scheme") || q.includes("lesson")) {
+      return "For a CBC scheme or lesson plan:\n1. Select the grade and learning area.\n2. Set the term, year and week.\n3. Upload or paste the content.\n4. Review the coverage and save.\n\nUse the sparkle AI Help button to draft, improve or translate teaching content.";
+    }
+    if (q.includes("fee") || q.includes("payment") || q.includes("statement")) {
+      return "For school finances:\n• School Fee Ledger: record bills and payments.\n• Grade Monitor: review balances by learner and grade.\n• Learner Statements: generate individual fee statements.\n• Director view: review totals without changing records.";
+    }
+    if (q.includes("learner") || q.includes("student")) {
+      return "Learner records are managed by the School Admin under Registered Learners. Staff can view only learners in their assigned grades and streams.";
+    }
+    if (q.includes("staff") || q.includes("teacher") || q.includes("pin")) {
+      return "School administrators can add and approve staff under Staff Approval & PINs. Staff receive a one-time code, sign in, and then set their own PIN.";
+    }
+    if (q.includes("backup") || q.includes("export")) {
+      return "Use Backup JSON to download the main EduPlan records. Use Export Schools CSV or module export options for spreadsheets. Backup uploaded files separately because browser file storage is handled separately.";
+    }
+    if (q.includes("hello") || q.includes("hi") || q.includes("hey")) {
+      return "Hello! What would you like to work on today?";
+    }
+    return "I can help with that. Please tell me the module you are using, the school or grade involved, and what you want to do. For example: “Create a Grade 7 Mathematics scheme for Term 2.”";
+  }
+
+  async function askEduu(text) {
+    addMessage(text, "user");
+    input.value = "";
+    addMessage("Thinking...", "bot");
+    const thinking = messages.lastElementChild;
+
+    let reply = localEduuReply(text);
+    const cfg = (() => { try { return aiCfg(); } catch (e) { return {}; } })();
+    if (cfg.key || cfg.url) {
+      try {
+        reply = await aiAsk("You are Eduu, an assistant for the EduPlan school management system. Answer briefly and helpfully. " + text);
+      } catch (e) {
+        reply = localEduuReply(text) + "\n\nAI connection note: " + e.message;
+      }
+    }
+
+    thinking.remove();
+    addMessage(reply, "bot");
+  }
+
+  document.getElementById("eduu-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (text) askEduu(text);
+  });
+
+  panel.querySelectorAll("[data-eduu]").forEach(button => {
+    button.addEventListener("click", () => askEduu(button.dataset.eduu));
+  });
+})();
 
 render();
 </script>
