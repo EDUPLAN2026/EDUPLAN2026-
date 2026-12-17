@@ -1116,6 +1116,28 @@ function renderDevView() {
       </div>
     </div>
 
+    <div class="card ${showMod('schools')}">
+      <div class="card-head">
+        <h3>All Registered Schools</h3>
+        <span class="badge">${state.schools.length} school${state.schools.length === 1 ? "" : "s"}</span>
+      </div>
+      ${state.schools.length ? `
+        <table>
+          <thead><tr><th>School Code</th><th>School Name</th><th>Location</th><th>Status</th><th>Data</th><th>Action</th></tr></thead>
+          <tbody>
+            ${state.schools.map(s => `
+              <tr>
+                <td>${esc(s.code)}</td>
+                <td>${esc(s.name)}</td>
+                <td>${esc(s.location || "-")}</td>
+                <td>${statusCell(s)}</td>
+                <td>${state.learners.filter(l => l.schoolCode === s.code).length} learners<br>${state.staff.filter(p => p.schoolCode === s.code).length} staff</td>
+                <td><button type="button" class="btn admin" ${s.status === "Paused" ? "disabled" : ""} onclick="openSchoolAsDeveloper('${esc(s.code)}')">Open School</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>` : `<p class="hint">No schools are registered yet.</p>`}
+    </div>
+
     <div class="card ${showMod('dev-passcode')}">
       <div class="card-head"><h3>Master Developer Passcode</h3></div>
       <form class="grid-form" onsubmit="updateDevPasscode(event)">
@@ -1935,6 +1957,15 @@ function openAsAdmin() {
   if (!s) return;
   sessionAuth.admin = { schoolCode: s.code, schoolName: s.name, viaDev: true };
   activeModule = "all"; render();
+}
+function openSchoolAsDeveloper(schoolCode) {
+  const s = state.schools.find(x => x.code === schoolCode);
+  if (!s) { alert("That school is no longer registered."); return; }
+  if (s.status === "Paused") { alert("This school is paused. Resume it before opening its dashboard."); return; }
+  sessionAuth.admin = { schoolCode: s.code, schoolName: s.name, viaDev: true, mustSetPin: false };
+  activeRole = "admin";
+  activeModule = "all";
+  render();
 }
 function pickTeacherView() {
   const list = state.staff.map((s, i) => ({ s, i })).filter(x => sessionAuth.dev || x.s.schoolCode === sessionAuth.admin.schoolCode);
