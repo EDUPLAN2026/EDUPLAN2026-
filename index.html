@@ -818,6 +818,7 @@
   <main class="main" id="main-area"></main>
 </div>
 
+<script src="./schemes-term1.js"></script>
 <script>
 const STORAGE_KEY = "eduplan_v25_passcode_state";
 
@@ -855,7 +856,12 @@ function loadState() {
 }
 
 let state = loadState();
-let activeRole = "dev";
+const linkedSchoolCode = (() => {
+  const params = new URLSearchParams(window.location.search);
+  return (params.get("school") || params.get("schoolCode") || "").trim().toUpperCase();
+})();
+const linkedLoginRole = new URLSearchParams(window.location.search).get("role");
+let activeRole = linkedSchoolCode && linkedLoginRole === "staff" ? "staff" : linkedSchoolCode ? "admin" : "dev";
 let activeModule = "all";
 let streamView = "columns";
 
@@ -2067,30 +2073,30 @@ function addSchool(e) {
 function resetSchoolPin(i) {
   const s = state.schools[i], otp = genOtp();
   s.adminPin = otp; s.mustChange = true; saveState(); render();
-  offerCode(s.name + " administration", s.phone, s.email, "EduPlan: new one-time School Admin code for " + s.code + ": " + otp + ". Sign in and set your own PIN.");
+  offerCode(s.name + " administration", s.phone, s.email, "EduPlan: new one-time School Admin code for " + s.code + ": " + otp + ". Sign in and set your own PIN.", s.code);
 }
 function addAdmin(e) {
   e.preventDefault();
   const otp = genOtp(), a = { id: nid("ADM-"), name: gv("adm-name"), phone: gv("adm-phone"), email: gv("adm-email"), schoolCode: gv("adm-school"), pin: otp, mustChange: true };
   state.admins.push(a); saveState(); render();
-  offerCode(a.name, a.phone, a.email, "EduPlan: you are registered as School Admin for " + a.schoolCode + ". Your one-time code is " + otp + ". Sign in with the school code and this code, then set your own PIN.");
+  offerCode(a.name, a.phone, a.email, "EduPlan: you are registered as School Admin for " + a.schoolCode + ". Your one-time code is " + otp + ". Sign in with the school code and this code, then set your own PIN.", a.schoolCode);
 }
 function resendAdminOtp(i) {
   const a = state.admins[i], otp = genOtp();
   a.pin = otp; a.mustChange = true; saveState(); render();
-  offerCode(a.name, a.phone, a.email, "EduPlan: new one-time School Admin code: " + otp + ". Sign in with your school code and set your own PIN.");
+  offerCode(a.name, a.phone, a.email, "EduPlan: new one-time School Admin code: " + otp + ". Sign in with your school code and set your own PIN.", a.schoolCode);
 }
 function addStaff(e) {
   e.preventDefault();
   const otp = genOtp(), sc = sessionAuth.admin.schoolCode, sch = state.schools.find(s => s.code === sc);
   const p = { name: gv("stf-name"), role: document.getElementById("stf-role").value, phone: gv("stf-phone"), email: gv("stf-email"), pin: otp, mustChange: true, schoolCode: sc, approval: "Pending" };
   state.staff.push(p); saveState(); render();
-  offerCode(p.name, p.phone, p.email, "EduPlan: " + (sch ? sch.name : "your school") + " registered you as " + p.role + ". Your one-time code is " + otp + ". Once your School Admin approves you, sign in with school code " + sc + ", your name and this code, then set your own PIN.");
+  offerCode(p.name, p.phone, p.email, "EduPlan: " + (sch ? sch.name : "your school") + " registered you as " + p.role + ". Your one-time code is " + otp + ". Once your School Admin approves you, sign in with school code " + sc + ", your name and this code, then set your own PIN.", sc, "staff");
 }
 function resetStaffPin(i) {
   const p = state.staff[i], otp = genOtp();
   p.pin = otp; p.mustChange = true; saveState(); render();
-  if (p.phone || p.email) offerCode(p.name, p.phone, p.email, "EduPlan: your new one-time code is " + otp + ". Sign in and set your own PIN.");
+  if (p.phone || p.email) offerCode(p.name, p.phone, p.email, "EduPlan: your new one-time code is " + otp + ". Sign in and set your own PIN.", p.schoolCode, "staff");
   else alert("A new OTP was created, but this staff member has no phone number or email on file.");
 }
 function setPinView(role) {
@@ -2178,9 +2184,20 @@ async function sendMsg(ch, to, text, subject) {
   else sendSMS(to, text);
 }
 function sendPm(ch) { const m = pendingMsg; if (m) sendMsg(ch, ch === "email" ? m.email : m.phone, m.text, "Your EduPlan sign-in code"); }
-function offerCode(who, phone, email, text, schoolCode = "") {
+function schoolLoginUrl(schoolCode, loginRole) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("school", schoolCode);
+  url.searchParams.set("role", loginRole);
+  return url.href;
+}
+function offerCode(who, phone, email, text, schoolCode = "", loginRole = "admin") {
   const old = document.getElementById("send-code-overlay"); if (old) old.remove();
-  pendingMsg = { phone, email, text, schoolCode };
+  const message = schoolCode
+    ? text + "\n\nOpen EduPlan to sign in:\n" + schoolLoginUrl(schoolCode, loginRole) + "\nSchool code: " + schoolCode
+    : text;
+  pendingMsg = { phone, email, text: message, schoolCode };
   const d = document.createElement("div");
   d.id = "send-code-overlay";
   d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
@@ -2282,13 +2299,13 @@ function loginForm(role) {
     <p class="msg err" id="gate-msg"></p>
     <p class="hint">Platform owner access. You can change the passcode inside the Developer dashboard.</p></form>`;
   if (role === "admin") return `<form onsubmit="unlockAdmin(event)">
-    <label for="gate-admin-code">School Code</label><input id="gate-admin-code" type="text" placeholder="e.g. SCH-001" autocomplete="off" required>
+    <label for="gate-admin-code">School Code</label><input id="gate-admin-code" type="text" value="${esc(linkedSchoolCode)}" placeholder="e.g. SCH-001" autocomplete="off" required>
     ${pinField("gate-admin-pin", "School Admin PIN", "Enter your PIN")}
     <div style="margin-top:12px"><button type="submit" class="btn admin">Sign In as School Admin</button></div>
     <p class="msg err" id="gate-msg"></p>
     <p class="hint">The Developer registers your school and sends a one-time code. Use it the first time, then set your own PIN.</p></form>`;
   return `<form onsubmit="unlockStaff(event)">
-    <label for="gate-staff-school">School Code</label><input id="gate-staff-school" type="text" placeholder="e.g. SCH-001" autocomplete="off" required>
+    <label for="gate-staff-school">School Code</label><input id="gate-staff-school" type="text" value="${esc(linkedSchoolCode)}" placeholder="e.g. SCH-001" autocomplete="off" required>
     <label for="gate-staff-name" style="margin-top:10px">Full Name</label><input id="gate-staff-name" type="text" placeholder="e.g. Grace Chebet" autocomplete="off" required>
     ${pinField("gate-staff-pin", "PIN", "Enter your PIN")}
     <div style="margin-top:12px"><button type="submit" class="btn staff">Sign In as Teacher / Staff</button></div>
@@ -2328,6 +2345,87 @@ render = function () {
 
 /* ===== v27: Scheme of Work file library (Developer uploads, assigned teachers read) ===== */
 state.schemeFiles = state.schemeFiles || [];
+const CBC_DRAFT_WEEKS = [
+  { label: "Orientation and baseline", topic: null },
+  { label: "Learning sequence 1", topic: 0 },
+  { label: "Learning sequence 1", topic: 0 },
+  { label: "Learning sequence 2", topic: 1 },
+  { label: "Learning sequence 2", topic: 1 },
+  { label: "Learning sequence 3", topic: 2 },
+  { label: "Integration and formative review", topic: null },
+  { label: "Learning sequence 4", topic: 3 },
+  { label: "Learning sequence 4", topic: 3 },
+  { label: "Learning sequence 5", topic: 4 },
+  { label: "Learning sequence 5", topic: 4 },
+  { label: "Application project", topic: 5 },
+  { label: "Revision and end-term assessment", topic: null }
+];
+function cbcDraftText(grade, area, topics) {
+  const gradeIndex = GRADES.indexOf(grade);
+  const support = gradeIndex <= 7
+    ? "with guidance, familiar examples and locally available materials"
+    : gradeIndex <= 9
+      ? "through supported inquiry, examples and explanation of reasoning"
+      : "independently, justifying decisions and transferring learning to new contexts";
+  const rows = CBC_DRAFT_WEEKS.map((week, i) => {
+    const topic = week.topic === null ? week.label.toLowerCase() : topics[week.topic];
+    const outcome = week.topic === null
+      ? "Learners demonstrate prior knowledge, reflect on progress or apply and review learning as appropriate."
+      : `Learners explore ${topic}, use relevant vocabulary and demonstrate understanding ${support}.`;
+    const activity = i === 0
+      ? "Elicit prior knowledge; agree on safety and participation routines; use a short oral, practical or written diagnostic."
+      : i === 6
+        ? "Use a short collaborative task to connect earlier learning; identify misconceptions and provide targeted feedback."
+        : i === 11
+          ? `Complete a small individual or group task applying ${topic} to a familiar home, school or community context.`
+          : i === 12
+            ? "Use a short written, oral or practical assessment; give feedback and record areas for revision."
+            : `Model ${topic}; guide practice; let learners investigate, discuss and practise individually or in groups.`;
+    const resources = "Local examples and safe, locally available materials; teacher-prepared prompts, charts or texts as appropriate.";
+    const assessment = i === 0
+      ? "Diagnostic questions, observation and learner work sample."
+      : i === 12
+        ? "End-unit task or quiz, observation checklist and learner reflection."
+        : "Questioning, observation, peer feedback and a brief exit task.";
+    return [
+      `WEEK ${String(i + 1).padStart(2, "0")} | ${week.label}`,
+      `STRAND / SUB-STRAND: ${topic}`,
+      `SPECIFIC LEARNING OUTCOME: ${outcome}`,
+      `LEARNING EXPERIENCES: ${activity}`,
+      `RESOURCES: ${resources}`,
+      `ASSESSMENT: ${assessment}`,
+      "TEACHER REFLECTION: Complete after teaching; note evidence, learner support needs and next steps."
+    ].join("\n");
+  });
+  return [
+    `EDUPLAN CBC-ALIGNED DRAFT SCHEME OF WORK`,
+    `${grade} | ${area} | Term 1 | 13 weeks`,
+    "STATUS: Locally formulated planning draft. This is not a KICD-issued or officially approved scheme. Verify strand names, outcomes, lesson timing and assessment against the current KICD curriculum design and school calendar before use.",
+    "FORMAT: Week; strand/sub-strand; specific learning outcome; learning experiences; resources; assessment; teacher reflection.",
+    "",
+    ...rows
+  ].join("\n\n");
+}
+function seedCbcTerm1Drafts() {
+  const topicMap = window.EDUPLAN_CBC_DRAFT_TOPICS || {};
+  const existing = new Set(state.schemeFiles.map(f => f.id));
+  GRADES.slice(7).forEach(grade => {
+    defAreas(grade).forEach(area => {
+      const topics = topicMap[area];
+      if (!topics || existing.has(`CBC-DRAFT-T1-${grade.replace(/\s+/g, "")}-${area.replace(/[^A-Za-z0-9]+/g, "-")}`)) return;
+      const id = `CBC-DRAFT-T1-${grade.replace(/\s+/g, "")}-${area.replace(/[^A-Za-z0-9]+/g, "-")}`;
+      const text = cbcDraftText(grade, area, topics);
+      state.schemeFiles.push({
+        id, grade, area, term: "Term 1", year: "", week: "Weeks 1-13", school: "ALL",
+        title: "CBC-aligned draft - verify with current KICD design",
+        name: `${grade.replace(/\s+/g, "_")}_Term_1_${area.replace(/[^A-Za-z0-9]+/g, "_")}_DRAFT.txt`,
+        size: new Blob([text]).size, type: "text/plain", text,
+        date: new Date().toISOString().slice(0, 10), by: "EduPlan draft"
+      });
+    });
+  });
+}
+seedCbcTerm1Drafts();
 const SF_EXT = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "png", "jpg", "jpeg"], SF_MAX = 10 * 1024 * 1024;
 let slGrade = "Grade 7";
 const ALL_AREAS = "All Learning Areas";
@@ -2405,7 +2503,7 @@ function sfAdminCard() {
 function sfStaffCard() {
   const u = sessionAuth.staff, has = state.assignments.some(a => a.teacher === u.name && a.schoolCode === u.schoolCode);
   return `<div class="card ${showMod('myschemes')}"><div class="card-head"><h3>My Schemes of Work</h3></div>
-  ${has ? `<p class="hint">Scheme of work files for the grades and learning areas assigned to you.</p>${sfTable(sfForTeacher(u), "staff")}`
+  ${has ? `<p class="hint">Scheme files matching your assigned grades and learning areas. EduPlan-generated CBC-aligned drafts are labeled for review and are not official KICD approvals.</p>${sfTable(sfForTeacher(u), "staff")}`
     : `<p class="hint">You have no teaching assignments yet. Ask your School Admin to assign your grade and learning area, and the matching schemes of work will appear here.</p>`}</div>`;
 }
 let sfPending = [];
@@ -2654,7 +2752,7 @@ addStaff = function (e) {
   const otp = genOtp();
   const p = { name: gv("stf-name"), role: document.getElementById("stf-role").value, phone, email: gv("stf-email"), pin: otp, mustChange: true, schoolCode: sc, approval: "Pending" };
   state.staff.push(p); saveState(); render();
-  offerCode(p.name, p.phone, p.email, "EduPlan: " + (sch ? sch.name : "your school") + " registered you as " + p.role + ". Your username is your phone number " + p.phone + ". One-time access code: " + otp + ". Once your School Admin approves you, sign in with them and set your own code.");
+  offerCode(p.name, p.phone, p.email, "EduPlan: " + (sch ? sch.name : "your school") + " registered you as " + p.role + ". Your username is your phone number " + p.phone + ". One-time access code: " + otp + ". Once your School Admin approves you, sign in with them and set your own code.", p.schoolCode, "staff");
 };
 function resetToPhone(rec, key, label) {
   const d = phDigits(rec.phone);
