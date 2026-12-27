@@ -1,38 +1,32 @@
 # Supabase setup for cross-device sync
 
-Create a Supabase project, then run this SQL in the Supabase SQL Editor:
+The app uses Supabase Auth email/password accounts. Sign in with the same account on every device; each account can read and write only its own sync row.
 
-```sql
-create table if not exists public.eduplan_cloud_sync (
-  id text primary key,
-  payload jsonb not null,
-  updated_at timestamptz not null default now()
-);
+## Set up the database
 
-alter table public.eduplan_cloud_sync enable row level security;
+From the repository root, initialize and link the Supabase CLI if you have not already:
 
-create policy "EduPlan public sync read"
-on public.eduplan_cloud_sync for select
-to anon
-using (true);
-
-create policy "EduPlan public sync insert"
-on public.eduplan_cloud_sync for insert
-to anon
-with check (true);
-
-create policy "EduPlan public sync update"
-on public.eduplan_cloud_sync for update
-to anon
-using (true)
-with check (true);
+```sh
+npx supabase login
+npx supabase init
+npx supabase link --project-ref aumpcwnwqbmxizijtreu
 ```
 
-In **Project Settings > API**, copy:
+If email confirmation is enabled, set the Supabase Auth site URL to `https://eduplan2026.github.io/EDUPLAN2026-/` and add it to the allowed redirect URLs.
 
-- Project URL
-- `anon` / public key
+Apply the SQL migration in `supabase/migrations/20261227000000_cloud_sync.sql` using either:
 
-Open EduPlan, enter those values and generate or enter the same cloud account ID on every device. Click **Save and connect**, then use **Push to cloud** or **Pull from cloud**.
+```sh
+npx supabase db push
+```
 
-The account ID is the secret that identifies this EduPlan data. Anyone who obtains the account ID can read or replace that row, so use a random generated ID and do not share it publicly.
+or paste the migration SQL into the Supabase SQL Editor. Do not use a database password or `service_role` key in the website.
+Enter any database password only in the CLI prompt or Supabase dashboard; never commit it or send it in chat.
+
+The migration creates a table with row-level security tied to `auth.uid()`. It also removes the old public policies from `eduplan_cloud_sync` if that table was created using an earlier draft of this guide.
+
+## Use cross-device sync
+
+Open EduPlan and create a cloud account with an email and password, then sign in to that same account on each device. If Supabase email confirmation is enabled, confirm the account from your email before signing in. The app pulls existing cloud data on sign-in and syncs changes automatically.
+
+The publishable key is included in the static app and is intended for browser use. Access control is enforced by Supabase Auth and the database row-level security policies, not by hiding that key.

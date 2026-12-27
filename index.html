@@ -821,7 +821,9 @@
 <script src="./schemes-term1.js"></script>
 <script>
 const STORAGE_KEY = "eduplan_v25_passcode_state";
-const CLOUD_CONFIG_KEY = "eduplan_cloud_sync_config";
+const CLOUD_PROJECT_URL = "https://aumpcwnwqbmxizijtreu.supabase.co";
+const CLOUD_PUBLISHABLE_KEY = "sb_publishable_L56RB7-Ew-KecBeeValKug_FsCd8VBY";
+const CLOUD_SESSION_KEY = "eduplan_supabase_session";
 
 const defaultState = {
   schemaVersion: "v26",
@@ -878,113 +880,196 @@ function saveState() {
   queueCloudPush();
 }
 
-function cloudConfig() {
-  try { return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || "{}"); }
-  catch (e) { return {}; }
+function cloudSession() {
+  try { return JSON.parse(localStorage.getItem(CLOUD_SESSION_KEY) || "null"); }
+  catch (e) { return null; }
 }
 
-function saveCloudConfig(config) {
-  localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(config));
+function saveCloudSession(session) {
+  localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(session));
 }
 
-function cloudReady() {
-  const c = cloudConfig();
-  return !!(c.url && c.anonKey && c.accountId);
+function clearCloudSession() {
+  localStorage.removeItem(CLOUD_SESSION_KEY);
 }
 
-function cloudHeaders(c, json) {
-  const h = { "apikey": c.anonKey, "Authorization": "Bearer " + c.anonKey };
-  if (json) h["Content-Type"] = "application/json";
-  return h;
+function setCloudStatus(message) {
+  const status = document.getElementById("cloud-sync-status");
+  if (status) status.textContent = message;
+}
+
+async function cloudAuthRequest(path, body) {
+  const response = await fetch(CLOUD_PROJECT_URL + "/auth/v1/" + path, {
+    method: "POST",
+    headers: { "apikey": CLOUD_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "Supabase sign-in failed.");
+  return data;
+}
+
+async function activeCloudSession() {
+  let session = cloudSession();
+  if (!session || !session.access_token || !session.refresh_token || !session.user) return null;
+  if (session.expires_at && session.expires_at > Date.now() + 30000) return session;
+  try {
+    const refreshed = await cloudAuthRequest("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
+    session = { ...refreshed, expires_at: Date.now() + Number(refreshed.expires_in || 3600) * 1000 };
+    saveCloudSession(session);
+    return session;
+  } catch (error) {
+    clearCloudSession();
+    throw new Error("Your cloud sign-in expired. Sign in again.");
+  }
+}
+
+async function cloudRequest(path, options = {}) {
+  const session = await activeCloudSession();
+  if (!session) throw new Error("Sign in to your EduPlan cloud account first.");
+  const response = await fetch(CLOUD_PROJECT_URL + "/rest/v1/" + path, {
+    ...options,
+    headers: {
+      "apikey": CLOUD_PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + session.access_token,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    }
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error("Cloud request failed (" + response.status + "): " + detail);
+  }
+  return response;
+}
+
+function cloudExpiry(session) {
+  return { ...session, expires_at: Date.now() + Number(session.expires_in || 3600) * 1000 };
+}
+
+async function cloudSignUp() {
+  const email = document.getElementById("cloud-email").value.trim();
+  const password = document.getElementById("cloud-password").value;
+  if (!email || !password) { setCloudStatus("Enter your email and password."); return; }
+  try {
+    const data = await cloudAuthRequest("signup", { email, password });
+    if (!data.access_token) {
+      document.getElementById("cloud-password").value = "";
+      setCloudStatus("Check your email to confirm the account, then sign in here.");
+      return;
+    }
+    document.getElementById("cloud-password").value = "";
+    saveCloudSession(cloudExpiry(data));
+    await cloudSyncAfterLogin();
+  } catch (error) {
+    setCloudStatus(error.message);
+  }
+}
+
+async function cloudSignIn() {
+  const email = document.getElementById("cloud-email").value.trim();
+  const password = document.getElementById("cloud-password").value;
+  if (!email || !password) { setCloudStatus("Enter your email and password."); return; }
+  try {
+    const data = await cloudAuthRequest("token?grant_type=password", { email, password });
+    document.getElementById("cloud-password").value = "";
+    saveCloudSession(cloudExpiry(data));
+    await cloudSyncAfterLogin();
+  } catch (error) {
+    setCloudStatus(error.message);
+  }
+}
+
+async function cloudSignOut() {
+  try {
+    const session = cloudSession();
+    if (session) {
+      await fetch(CLOUD_PROJECT_URL + "/auth/v1/logout", {
+        method: "POST",
+        headers: { "apikey": CLOUD_PUBLISHABLE_KEY, "Authorization": "Bearer " + session.access_token }
+      });
+    }
+  } catch (error) {
+    setCloudStatus("Could not revoke the remote session; signing out locally.");
+  } finally {
+    clearCloudSession();
+    if (!document.getElementById("cloud-sync-status")?.textContent.startsWith("Could not revoke")) {
+      setCloudStatus("Signed out of cloud sync.");
+    }
+    render();
+  }
 }
 
 async function cloudPush(showMessage = true) {
-  const c = cloudConfig();
-  if (!cloudReady()) {
-    if (showMessage) alert("Enter the Supabase URL, anon key and account ID first.");
+  const session = cloudSession();
+  if (!session || !session.user) {
+    if (showMessage) alert("Sign in to your EduPlan cloud account first.");
     return false;
   }
-  const base = c.url.replace(/\/$/, "");
   try {
-    const response = await fetch(base + "/rest/v1/eduplan_cloud_sync", {
+    await cloudRequest("eduplan_user_sync?on_conflict=user_id", {
       method: "POST",
-      headers: { ...cloudHeaders(c, true), "Prefer": "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify([{ id: c.accountId, payload: state, updated_at: new Date().toISOString() }])
+      headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify([{ user_id: session.user.id, payload: state, updated_at: new Date().toISOString() }])
     });
-    if (!response.ok) throw new Error(await response.text());
-    const status = document.getElementById("cloud-sync-status");
-    if (status) status.textContent = "Synced to the cloud at " + new Date().toLocaleTimeString();
-    if (showMessage) alert("EduPlan data was pushed to the cloud.");
+    setCloudStatus("Synced to the cloud at " + new Date().toLocaleTimeString());
+    if (showMessage) alert("EduPlan data was pushed to your cloud account.");
     return true;
   } catch (error) {
-    const status = document.getElementById("cloud-sync-status");
-    if (status) status.textContent = "Cloud sync failed.";
+    setCloudStatus(error.message);
     if (showMessage) alert("Cloud sync failed: " + error.message);
     return false;
   }
 }
 
 async function cloudPull(showMessage = true) {
-  const c = cloudConfig();
-  if (!cloudReady()) {
-    if (showMessage) alert("Enter the Supabase URL, anon key and account ID first.");
+  const session = cloudSession();
+  if (!session || !session.user) {
+    if (showMessage) alert("Sign in to your EduPlan cloud account first.");
     return false;
   }
-  const base = c.url.replace(/\/$/, "");
   try {
-    const response = await fetch(base + "/rest/v1/eduplan_cloud_sync?id=eq." + encodeURIComponent(c.accountId) + "&select=payload", {
-      headers: cloudHeaders(c, false)
-    });
-    if (!response.ok) throw new Error(await response.text());
+    const response = await cloudRequest("eduplan_user_sync?user_id=eq." + encodeURIComponent(session.user.id) + "&select=payload");
     const rows = await response.json();
     if (!rows.length) {
-      if (showMessage) alert("No cloud data exists for this account ID yet.");
+      if (showMessage) alert("No cloud backup exists for this account yet.");
       return false;
     }
-    state = Object.assign(structuredClone(defaultState), rows[0].payload || {});
+    const cloudState = Object.assign(structuredClone(defaultState), rows[0].payload || {});
+    const localHasData = Object.values(state).some(value =>
+      (Array.isArray(value) && value.length > 0) ||
+      (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0)
+    );
+    if (localHasData && JSON.stringify(state) !== JSON.stringify(cloudState) &&
+        !confirm("Cloud data exists for this account. Replace this device's local EduPlan data with the cloud copy? Choose Cancel to keep local data, then use Push to replace the cloud copy.")) {
+      setCloudStatus("Kept local data. Use Pull to replace it or Push to replace cloud data.");
+      return true;
+    }
+    state = cloudState;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    const status = document.getElementById("cloud-sync-status");
-    if (status) status.textContent = "Cloud data loaded at " + new Date().toLocaleTimeString();
-    if (showMessage) alert("EduPlan data was loaded from the cloud.");
+    setCloudStatus("Cloud data loaded at " + new Date().toLocaleTimeString());
+    if (showMessage) alert("EduPlan data was loaded from your cloud account.");
     render();
     return true;
   } catch (error) {
-    const status = document.getElementById("cloud-sync-status");
-    if (status) status.textContent = "Cloud sync failed.";
+    setCloudStatus(error.message);
     if (showMessage) alert("Cloud sync failed: " + error.message);
     return false;
   }
 }
 
+async function cloudSyncAfterLogin() {
+  const session = cloudSession();
+  setCloudStatus("Signed in as " + session.user.email + ". Checking cloud data...");
+  if (!await cloudPull(false)) await cloudPush(false);
+  render();
+}
+
 let cloudPushTimer = null;
 function queueCloudPush() {
-  if (!cloudReady()) return;
+  if (!cloudSession()) return;
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(() => cloudPush(false), 1200);
-}
-
-function randomCloudAccountId() {
-  const bytes = new Uint8Array(18);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-}
-
-function saveCloudSettings() {
-  const url = document.getElementById("cloud-url").value.trim().replace(/\/$/, "");
-  const anonKey = document.getElementById("cloud-anon-key").value.trim();
-  let accountId = document.getElementById("cloud-account-id").value.trim();
-  if (!url || !anonKey || !accountId) {
-    alert("Enter the Supabase URL, anon key and account ID.");
-    return;
-  }
-  accountId = accountId.toLowerCase();
-  saveCloudConfig({ url, anonKey, accountId });
-  document.getElementById("cloud-sync-status").textContent = "Cloud account saved.";
-  queueCloudPush();
-}
-
-function generateCloudAccountId() {
-  document.getElementById("cloud-account-id").value = randomCloudAccountId();
 }
 
 function esc(val) {
@@ -1668,7 +1753,7 @@ function render() {
   }
 }
 
-if (cloudReady()) setTimeout(() => cloudPull(false), 300);
+if (cloudSession()) setTimeout(() => cloudSyncAfterLogin(), 300);
 render();
 </script>
 <script>
@@ -3592,19 +3677,20 @@ const _adminGm = renderAdminView;
 renderAdminView = function () { const h = _adminGm(); return sessionAuth.admin.mustSetPin ? h : h + gmCard(); };
 
 function cloudSyncCard() {
-  const c = cloudConfig();
+  const session = cloudSession();
   return `<div class="card gate-card" style="border-width:1px">
-    <div class="card-head"><h3>Cross-device cloud sync</h3><span class="badge" id="cloud-sync-status">${cloudReady() ? "Cloud account configured" : "Not configured"}</span></div>
-    <p class="hint">Use the same account ID, Supabase URL and anon key on every device. The account ID is the secret that identifies your shared EduPlan data.</p>
+    <div class="card-head"><h3>Cross-device cloud sync</h3><span class="badge" id="cloud-sync-status">${session ? "Signed in as " + esc(session.user.email) : "Not signed in"}</span></div>
+    <p class="hint">Create or sign in to the same email account on each device. Cloud records are restricted to that signed-in account.</p>
     <div class="grid-form">
-      <div><label for="cloud-url">Supabase project URL</label><input id="cloud-url" type="url" placeholder="https://example.supabase.co" value="${esc(c.url || "")}"></div>
-      <div><label for="cloud-anon-key">Supabase anon key</label><input id="cloud-anon-key" type="password" placeholder="Public anon key" value="${esc(c.anonKey || "")}"></div>
-      <div><label for="cloud-account-id">Cloud account ID</label><div class="pin-wrap"><input id="cloud-account-id" type="text" placeholder="Shared secret ID" value="${esc(c.accountId || "")}"><button type="button" class="btn light" onclick="generateCloudAccountId()">Generate</button></div></div>
+      <div><label for="cloud-email">Email</label><input id="cloud-email" type="email" autocomplete="username" placeholder="you@example.com"></div>
+      <div><label for="cloud-password">Password</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="Cloud account password"></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="btn dev" onclick="saveCloudSettings()">Save and connect</button>
+      <button type="button" class="btn dev" onclick="cloudSignIn()">Sign in</button>
+      <button type="button" class="btn light" onclick="cloudSignUp()">Create cloud account</button>
       <button type="button" class="btn light" onclick="cloudPull(true)">Pull from cloud</button>
       <button type="button" class="btn light" onclick="cloudPush(true)">Push to cloud</button>
+      ${session ? '<button type="button" class="btn light" onclick="cloudSignOut()">Sign out of cloud</button>' : ""}
     </div>
   </div>`;
 }
