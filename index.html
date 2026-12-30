@@ -160,6 +160,12 @@
     margin-bottom: 16px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
+  .sf-scheme-wrap { max-width: 100%; overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; }
+  .sf-scheme-table { width: 100%; min-width: 1150px; border-collapse: collapse; background: #fff; }
+  .sf-scheme-table th, .sf-scheme-table td { border: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; white-space: pre-wrap; min-width: 130px; }
+  .sf-scheme-table th { background: #eff6ff; position: sticky; top: 0; z-index: 1; }
+  .sf-scheme-table th:first-child, .sf-scheme-table td:first-child { min-width: 155px; }
+  .sf-scheme-meta { padding: 9px 11px; border-left: 3px solid var(--dev); background: var(--dev-soft); margin: 8px 0; white-space: pre-wrap; }
   .gate-card {
     max-width: 500px;
     margin: 28px auto;
@@ -1139,6 +1145,7 @@ function updateSidebarBadges() {
       ["mycode", "Change My Code"]
     ],
     staff: [
+      ["teacher-home", "My Assigned Work"],
       ["all", "All Staff Modules"],
       ["commit", "Schemes & Record of Work"],
       ["register", "Daily Class Register (AM/PM)"],
@@ -1246,7 +1253,8 @@ function unlockStaff(e) {
 }
 
 function showMod(id) {
-  return activeModule === "all" || activeModule === id ? "" : "hidden";
+  return activeModule === "all" || activeModule === id ||
+    (activeRole === "staff" && activeModule === "teacher-home" && ["commit", "myschemes"].includes(id)) ? "" : "hidden";
 }
 
 function renderGate() {
@@ -1515,6 +1523,8 @@ function renderAdminView() {
 
 function renderStaffView() {
   const user = sessionAuth.staff;
+  const assignments = user.role === "Teacher" ? myAssign() : [];
+  const logs = user.role === "Teacher" ? myWorkLog() : [];
   return `
     <div class="banner staff">
       <div>
@@ -1527,24 +1537,22 @@ function renderStaffView() {
       </div>
     </div>
 
-    <div class="card ${showMod('commit')}">
+    ${user.role === "Teacher" ? sfStaffCard() : ""}
+    ${user.role === "Teacher" ? `<div class="card ${showMod('commit')}">
       <div class="card-head"><h3>Commit to Master Schemes &amp; Record of Work Covered</h3></div>
-      <form class="grid-form no-print" onsubmit="addWorkLog(event)">
-        <div><label>Grade</label><input id="wrk-grade" value="Grade 7" required></div>
-        <div><label>Learning Area</label><input id="wrk-area" value="Mathematics" required></div>
+      ${assignments.length ? `<form class="grid-form no-print" onsubmit="addWorkLog(event)">
+        <div><label>Assigned Grade, Stream &amp; Learning Area</label><select id="wrk-assignment" required>${assignments.map((a, i) => `<option value="${i}">${esc(a.grade)} - ${esc(a.stream || "All streams")} - ${esc(a.area)}${a.responsibility ? " - " + esc(a.responsibility) : ""}</option>`).join("")}</select></div>
         <div><label>Week &amp; Strand</label><input id="wrk-week" placeholder="Week 1 - Integers" required></div>
         <div><label>Lesson Plan Note / Work Covered</label><input id="wrk-note" required></div>
         <div><button type="submit" class="btn staff">Commit</button></div>
-      </form>
+      </form>` : `<p class="hint">No assignments are linked to your account yet. Ask your School Admin to assign your grade, stream and learning area before committing work.</p>`}
       <table>
-        <thead><tr><th>Grade</th><th>Learning Area</th><th>Week &amp; Strand</th><th>Work Covered</th><th>Staff</th></tr></thead>
+        <thead><tr><th>Grade</th><th>Stream</th><th>Learning Area</th><th>Week &amp; Strand</th><th>Work Covered</th></tr></thead>
         <tbody>
-          ${state.workLog.map(w => `
-            <tr><td>${esc(w.grade)}</td><td>${esc(w.area)}</td><td>${esc(w.week)}</td><td>${esc(w.note)}</td><td>${esc(w.staff)}</td></tr>
-          `).join("")}
+          ${logs.length ? logs.map(w => `<tr><td>${esc(w.grade)}</td><td>${esc(w.stream || "-")}</td><td>${esc(w.area)}</td><td>${esc(w.week)}</td><td>${esc(w.note)}</td></tr>`).join("") : `<tr><td colspan="5" class="hint">No work committed for your assignments yet.</td></tr>`}
         </tbody>
       </table>
-    </div>
+    </div>` : ""}
 
     ${registerCard()}
     ${scoresCard()}
@@ -1644,14 +1652,20 @@ function addFee(e) {
 
 function addWorkLog(e) {
   e.preventDefault();
-  const grade = document.getElementById("wrk-grade").value.trim();
-  const area = document.getElementById("wrk-area").value.trim();
+  if (!sessionAuth.staff || sessionAuth.staff.role !== "Teacher") { alert("Only assigned teachers can commit work."); return; }
+  const assignments = myAssign();
+  const assignment = assignments[Number(document.getElementById("wrk-assignment").value)];
+  if (!assignment) { alert("Choose an assignment made by your School Admin."); return; }
+  const grade = assignment.grade, area = assignment.area;
   const week = document.getElementById("wrk-week").value.trim();
   const note = document.getElementById("wrk-note").value.trim();
-  state.workLog.push({ grade, area, week, note, staff: sessionAuth.staff.name });
+  if (!week || !note) { alert("Enter the week/strand and work covered."); return; }
+  state.workLog.push({
+    grade, area, stream: assignment.stream || "All", assignmentId: assignment.id || "",
+    week, note, staff: sessionAuth.staff.name, schoolCode: sessionAuth.staff.schoolCode
+  });
   const scheme = state.schemes.find(s =>
-    s.grade.toLowerCase() === grade.toLowerCase() &&
-    s.area.toLowerCase() === area.toLowerCase()
+    lc(s.grade) === lc(grade) && lc(s.area) === lc(area)
   );
   if (scheme && !scheme.committedBy.includes(sessionAuth.staff.name)) {
     scheme.committedBy.push(sessionAuth.staff.name);
@@ -1770,7 +1784,14 @@ const ct=o=>esc(o.phone||"-")+(o.email?"<br>"+esc(o.email):"");
 const inAssign=(l,a)=>a.grade===l.grade&&(a.stream==="All"||a.stream.toLowerCase()===l.stream.toLowerCase());
 function flash(id,t){const m=document.getElementById(id);if(m)m.textContent=t;}
 function myAssign(){const u=sessionAuth.staff;return state.assignments.filter(a=>a.teacher===u.name&&a.schoolCode===u.schoolCode);}
-function myLearners(){const u=sessionAuth.staff,all=sLearners(u.schoolCode),as=myAssign();return as.length?all.filter(l=>as.some(a=>inAssign(l,a))):all;}
+function myWorkLog(){
+  const u=sessionAuth.staff, assignments=myAssign();
+  return state.workLog.filter(w=>w.staff===u.name&&(w.schoolCode||u.schoolCode)===u.schoolCode&&assignments.some(a=>
+    w.assignmentId ? a.id===w.assignmentId :
+      a.grade===w.grade&&lc(a.area)===lc(w.area)&&(!w.stream||w.stream===a.stream)
+  ));
+}
+function myLearners(){const u=sessionAuth.staff,all=sLearners(u.schoolCode),as=myAssign();return all.filter(l=>as.some(a=>inAssign(l,a)));}
 state.scores.forEach(s=>{if(!s.learnerId){const l=state.learners.find(x=>x.name===s.learner);if(l)s.learnerId=l.id;}});
 state.scoreHistory=Array.isArray(state.scoreHistory)?state.scoreHistory:[];
 
@@ -1881,18 +1902,33 @@ function removeLearner(id){const l=state.learners.find(x=>x.id===id);if(!confirm
 function assignCard(sc,teachers){
   const as=state.assignments.filter(a=>a.schoolCode===sc);
   return `<div class="card ${showMod('assign')}"><div class="card-head"><h3>Teacher Assignments (Grades, Streams &amp; Learning Areas)</h3></div>
+  <p class="hint">School Admins control each teacher's grade, stream, learning area and additional responsibilities. Teachers can commit work only against the assignments listed here.</p>
   <form class="grid-form no-print" onsubmit="addAssign(event)">
     <div><label>Teacher</label><select id="asg-teacher">${opts(teachers.map(t=>t.name))}</select></div>
     <div><label>Grade</label><select id="asg-grade">${opts(GRADES,"Grade 7")}</select></div>
     <div><label>Stream (or All)</label><input id="asg-stream" value="All" required></div>
     <div><label>Learning Area</label><input id="asg-area" placeholder="Mathematics" required></div>
+    <div><label>Other Responsibility (optional)</label><input id="asg-responsibility" placeholder="e.g. Class teacher, club coordinator"></div>
     <div><button type="submit" class="btn admin">Assign</button></div>
   </form>
-  <table><thead><tr><th>Teacher</th><th>Grade</th><th>Stream</th><th>Learning Area</th><th>Learners</th><th>Action</th></tr></thead><tbody>
-  ${as.map(a=>`<tr><td>${esc(a.teacher)}</td><td>${esc(a.grade)}</td><td>${esc(a.stream)}</td><td>${esc(a.area)}</td><td>${sLearners(sc).filter(l=>inAssign(l,a)).length}</td><td><button class="btn danger" onclick="state.assignments=state.assignments.filter(x=>x.id!=='${a.id}');saveState();render()">Remove</button></td></tr>`).join("")}
+  <table><thead><tr><th>Teacher</th><th>Grade</th><th>Stream</th><th>Learning Area</th><th>Other Responsibility</th><th>Learners</th><th>Action</th></tr></thead><tbody>
+  ${as.map(a=>`<tr><td>${esc(a.teacher)}</td><td>${esc(a.grade)}</td><td>${esc(a.stream)}</td><td>${esc(a.area)}</td><td>${esc(a.responsibility||"-")}</td><td>${sLearners(sc).filter(l=>inAssign(l,a)).length}</td><td><button class="btn danger" onclick="state.assignments=state.assignments.filter(x=>x.id!=='${a.id}');saveState();render()">Remove</button></td></tr>`).join("")}
   </tbody></table></div>`;
 }
-function addAssign(e){e.preventDefault();state.assignments.push({id:nid("A-"),teacher:gv("asg-teacher"),grade:gv("asg-grade"),stream:gv("asg-stream")||"All",area:gv("asg-area"),schoolCode:sessionAuth.admin.schoolCode});saveState();render();}
+function addAssign(e){
+  e.preventDefault();
+  if (!sessionAuth.admin) return;
+  const teacherName = gv("asg-teacher"), schoolCode = sessionAuth.admin.schoolCode;
+  const teacher = state.staff.find(t => t.name === teacherName && t.schoolCode === schoolCode && t.role === "Teacher");
+  const grade = gv("asg-grade"), stream = gv("asg-stream").trim() || "All", area = gv("asg-area").trim();
+  if (!teacher) { alert("Choose a Teacher from this school."); return; }
+  if (!grade || !stream || !area) { alert("Enter the grade, stream and learning area."); return; }
+  state.assignments.push({
+    id: nid("A-"), teacher: teacherName, grade, stream, area,
+    responsibility: gv("asg-responsibility").trim(), schoolCode
+  });
+  saveState(); render();
+}
 
 function perf(t,sc){
   const as=state.assignments.filter(a=>a.teacher===t.name&&a.schoolCode===sc),ls=sLearners(sc);
@@ -2589,6 +2625,7 @@ function cbcDraftText(grade, area, topics) {
       `STRAND / SUB-STRAND: ${topic}`,
       `SPECIFIC LEARNING OUTCOME: ${outcome}`,
       `LEARNING EXPERIENCES: ${activity}`,
+      `KEY INQUIRY QUESTION: ${week.topic === null ? "What do learners already know, and what can they apply or explain?" : `How can learners use ${topic} in familiar contexts?`}`,
       `RESOURCES: ${resources}`,
       `ASSESSMENT: ${assessment}`,
       "TEACHER REFLECTION: Complete after teaching; note evidence, learner support needs and next steps."
@@ -2598,7 +2635,7 @@ function cbcDraftText(grade, area, topics) {
     `EDUPLAN CBC-ALIGNED DRAFT SCHEME OF WORK`,
     `${grade} | ${area} | Term 1 | 13 weeks`,
     "STATUS: Locally formulated planning draft. This is not a KICD-issued or officially approved scheme. Verify strand names, outcomes, lesson timing and assessment against the current KICD curriculum design and school calendar before use.",
-    "FORMAT: Week; strand/sub-strand; specific learning outcome; learning experiences; resources; assessment; teacher reflection.",
+    "FORMAT: Week; strand/sub-strand; specific learning outcome; learning experiences; key inquiry question; resources; assessment; teacher reflection.",
     "",
     ...rows
   ].join("\n\n");
@@ -2666,6 +2703,133 @@ function sfTable(list, mode) {
     <td class="no-print" style="white-space:nowrap"><button class="btn light" onclick="sfOpen('${f.id}')">Open</button> <button class="btn light" onclick="sfDetails('${f.id}')">Details</button> <button class="btn light" onclick="sfDownload('${f.id}')">Download</button>${mode === "dev" ? ` <button class="btn light" onclick="sfEdit('${f.id}')">Edit</button> <button class="btn danger" onclick="sfDelete('${f.id}')">Delete</button>` : ""}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
+const SF_SCHEME_COLUMNS = [
+  ["week", "Week / Lesson"],
+  ["strand", "Strand / Sub-strand"],
+  ["outcomes", "Specific Learning Outcomes"],
+  ["experiences", "Learning Experiences"],
+  ["inquiry", "Key Inquiry Question"],
+  ["resources", "Learning Resources"],
+  ["assessment", "Assessment"],
+  ["reflection", "Teacher Reflection"],
+  ["notes", "Other Notes"]
+];
+const SF_SCHEME_LABELS = {
+  "STRAND": "strand", "SUB-STRAND": "strand", "STRAND / SUB-STRAND": "strand",
+  "SPECIFIC LEARNING OUTCOME": "outcomes", "SPECIFIC LEARNING OUTCOMES": "outcomes", "LEARNING OUTCOMES": "outcomes",
+  "LEARNING EXPERIENCES": "experiences", "LEARNING ACTIVITIES": "experiences", "ACTIVITIES": "experiences",
+  "KEY INQUIRY QUESTION": "inquiry", "KEY INQUIRY QUESTIONS": "inquiry", "INQUIRY QUESTION": "inquiry",
+  "RESOURCES": "resources", "LEARNING RESOURCES": "resources",
+  "ASSESSMENT": "assessment", "ASSESSMENT METHODS": "assessment",
+  "TEACHER REFLECTION": "reflection", "REFLECTION": "reflection"
+};
+function sfSchemeRows(text, fallbackWeek) {
+  const rows = [], details = [];
+  let current = null, lastField = "notes", hasWeekSections = false;
+  const createRow = week => {
+    const row = Object.fromEntries(SF_SCHEME_COLUMNS.map(([key]) => [key, ""]));
+    row.week = week || fallbackWeek || "Not specified";
+    return row;
+  };
+  const hasContent = row => SF_SCHEME_COLUMNS.some(([key]) => key !== "week" && row[key]);
+  const saveRow = () => { if (current && hasContent(current)) rows.push(current); current = null; };
+  const append = (key, value) => {
+    if (!current) current = createRow();
+    current[key] = current[key] ? current[key] + " " + value : value;
+    lastField = key;
+  };
+  const sourceLines = (text || "").split(/\r?\n/).filter(line => line.trim());
+  const delimiter = sourceLines[0] && sourceLines[0].includes("\t") ? "\t" : ",";
+  const splitDelimited = line => {
+    const cells = [];
+    let cell = "", quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"' && line[i + 1] === '"' && quoted) { cell += '"'; i++; }
+      else if (line[i] === '"') quoted = !quoted;
+      else if (line[i] === delimiter && !quoted) { cells.push(cell.trim()); cell = ""; }
+      else cell += line[i];
+    }
+    cells.push(cell.trim());
+    return cells;
+  };
+  const delimitedRows = sourceLines.length > 1 && sourceLines[0].includes(delimiter) ? sourceLines.map(splitDelimited) : null;
+  if (delimitedRows) {
+    const headers = delimitedRows[0];
+    const columnKey = header => {
+      const label = header.trim().toUpperCase();
+      if (SF_SCHEME_LABELS[label]) return SF_SCHEME_LABELS[label];
+      if (/^(WEEK|WEEK\(S\)|WEEK \/ LESSON|LESSON|WEEK NUMBER)/.test(label)) return "week";
+      if (/KEY.*INQUIRY|INQUIRY QUESTION/.test(label)) return "inquiry";
+      if (/LEARNING OUTCOME/.test(label)) return "outcomes";
+      if (/LEARNING EXPERIENCE|ACTIVIT/.test(label)) return "experiences";
+      if (/STRAND|SUB-STRAND/.test(label)) return "strand";
+      if (/RESOURCE/.test(label)) return "resources";
+      if (/ASSESS/.test(label)) return "assessment";
+      if (/REFLECTION/.test(label)) return "reflection";
+      return "";
+    };
+    if (headers.some(header => columnKey(header))) {
+      const dataRows = delimitedRows.slice(1).filter(cells => cells.some(cell => cell));
+      const tableRows = dataRows.map(cells => {
+        const row = createRow();
+        cells.forEach((value, index) => {
+          if (!value) return;
+          const header = headers[index] || `Column ${index + 1}`;
+          const key = columnKey(header);
+          if (key === "week") row.week = value;
+          else if (key) row[key] = row[key] ? row[key] + "; " + value : value;
+          else row.notes = row.notes ? row.notes + "; " + header + ": " + value : header + ": " + value;
+        });
+        return row;
+      });
+      return { rows: tableRows.length ? tableRows : [createRow(fallbackWeek)], details };
+    }
+  }
+  (text || "").split(/\r?\n/).forEach(raw => {
+    const line = raw.trim();
+    if (!line) {
+      if (!hasWeekSections && current && hasContent(current)) saveRow();
+      lastField = "notes";
+      return;
+    }
+    const week = line.match(/^WEEK\s*(\d+)\s*(?:[|:-]\s*(.*))?$/i);
+    if (week) {
+      saveRow();
+      current = createRow("Week " + week[1] + (week[2] ? " - " + week[2].trim() : ""));
+      hasWeekSections = true;
+      lastField = "notes";
+      return;
+    }
+    if (/^(EDUPLAN\b|STATUS:|FORMAT:)/i.test(line) || /^[^|]+\s*\|\s*[^|]+\s*\|\s*(?:TERM|FULL YEAR)\b/i.test(line)) {
+      details.push(line);
+      return;
+    }
+    const labelled = line.match(/^([A-Za-z][A-Za-z /()&-]*):\s*(.*)$/);
+    const key = labelled && SF_SCHEME_LABELS[labelled[1].trim().toUpperCase()];
+    if (key) { append(key, labelled[2].trim()); return; }
+    if (!current) current = createRow();
+    if (labelled) append("notes", line);
+    else append(lastField || "notes", line);
+  });
+  saveRow();
+  if (!rows.length) rows.push(createRow(fallbackWeek));
+  return { rows, details };
+}
+function sfSchemeTableHtml(text, fallbackWeek) {
+  const parsed = sfSchemeRows(text, fallbackWeek);
+  return `${parsed.details.length ? `<div class="sf-scheme-meta">${parsed.details.map(esc).join("<br>")}</div>` : ""}
+    <div class="sf-scheme-wrap"><table class="sf-scheme-table"><thead><tr>${SF_SCHEME_COLUMNS.map(([, label]) => `<th>${label}</th>`).join("")}</tr></thead><tbody>
+      ${parsed.rows.map(row => `<tr>${SF_SCHEME_COLUMNS.map(([key]) => `<td>${esc(row[key] || "-")}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>`;
+}
+function sfSchemeTsv(text, fallbackWeek) {
+  const quote = value => `"${String(value || "").replace(/"/g, '""')}"`;
+  const parsed = sfSchemeRows(text, fallbackWeek);
+  return [
+    SF_SCHEME_COLUMNS.map(([, label]) => quote(label)).join("\t"),
+    ...parsed.rows.map(row => SF_SCHEME_COLUMNS.map(([key]) => quote(row[key])).join("\t"))
+  ].join("\n");
+}
 function sfDevCard() {
   const gl = state.schemeFiles.filter(f => f.grade === slGrade), expected = sfAreaList(slGrade);
   const chips = expected.map(a => { const n = gl.filter(f => lc(f.area) === lc(a) || (lc(f.area) === lc(ALL_AREAS) && lc(a) !== lc(ALL_AREAS))).length; return `<span style="display:inline-block;margin:3px 4px 3px 0;padding:3px 9px;border-radius:999px;font-size:.78rem;border:1px solid ${n ? "#86efac" : "#fca5a5"};background:${n ? "#f0fdf4" : "#fef2f2"}">${esc(a)}: ${n ? n + " file" + (n > 1 ? "s" : "") : "none"}</span>`; }).join("");
@@ -2684,7 +2848,7 @@ function sfDevCard() {
         <input id="sf-file" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg" onchange="sfPick(this)">
         <p class="hint" style="margin:6px 0 0">Drop files here, or click inside this box and press Ctrl+V to paste a copied file or screenshot.</p></div>
       <div id="sf-pending">${sfPendingHtml()}</div></div>
-    <div style="grid-column:1/-1"><label>Or paste / type the scheme of work text (you can edit it later)</label><textarea id="sf-text" rows="6" style="width:100%" placeholder="Paste the scheme of work here, copied from Word, Excel or a web page"></textarea></div>
+    <div style="grid-column:1/-1"><label>Or paste / type the scheme of work text (you can edit it later)</label><textarea id="sf-text" rows="6" style="width:100%" placeholder="Paste from Word, Excel or a web page. Use week headings and labeled sections, or paste a spreadsheet table with column headers."></textarea><p class="hint">Text schemes open in a rows-and-columns view. Week headings and labeled sections are organized automatically; pasted CSV or spreadsheet rows are kept as rows.</p></div>
     <div><button type="submit" class="btn dev">Upload Scheme(s)</button> <span class="msg ok" id="sf-msg"></span></div>
   </form>
   <p class="hint no-print">Files are stored privately in this browser on this device, separate from the main app data, so uploaded files are not included in Backup JSON (pasted text is).</p>
@@ -2700,8 +2864,8 @@ function sfAdminCard() {
 function sfStaffCard() {
   const u = sessionAuth.staff, has = state.assignments.some(a => a.teacher === u.name && a.schoolCode === u.schoolCode);
   return `<div class="card ${showMod('myschemes')}"><div class="card-head"><h3>My Schemes of Work</h3></div>
-  ${has ? `<p class="hint">Scheme files matching your assigned grades and learning areas. EduPlan-generated CBC-aligned drafts are labeled for review and are not official KICD approvals.</p>${sfTable(sfForTeacher(u), "staff")}`
-    : `<p class="hint">You have no teaching assignments yet. Ask your School Admin to assign your grade and learning area, and the matching schemes of work will appear here.</p>`}</div>`;
+  ${has ? `<p class="hint">Schemes matching the grades and learning areas assigned to you by your School Admin. EduPlan-generated CBC-aligned drafts are labeled for review and are not official KICD approvals.</p>${sfTable(sfForTeacher(u), "staff")}`
+    : `<p class="hint">You have no teaching assignments yet. Ask your School Admin to assign your grade, stream and learning area. Your schemes will appear here after assignment.</p>`}</div>`;
 }
 let sfPending = [];
 function sfPendingHtml() {
@@ -2759,16 +2923,32 @@ function sfOverlay(html) {
   const old = document.getElementById("sf-overlay"); if (old) old.remove();
   const d = document.createElement("div"); d.id = "sf-overlay";
   d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
-  d.innerHTML = `<div class="card" style="max-width:640px;width:100%;max-height:92vh;overflow:auto">${html}</div>`;
+  d.innerHTML = `<div class="card" style="max-width:1200px;width:96vw;max-height:92vh;overflow:auto">${html}</div>`;
   document.body.appendChild(d);
 }
 const sfClose = () => { const o = document.getElementById("sf-overlay"); if (o) o.remove(); };
-function sfViewText(id) {
+let sfOpenTextId = "", sfOpenTextContent = "";
+function sfViewText(id, textOverride) {
   const f = state.schemeFiles.find(x => x.id === id);
   if (!f || !sfAllowed(f)) { alert("You do not have access to this file."); return; }
+  const text = textOverride === undefined ? f.text : textOverride;
+  sfOpenTextId = id; sfOpenTextContent = text;
   sfOverlay(`<h3>${esc(f.grade)} - ${esc(f.area)} (${esc(f.term)})</h3>${f.title ? `<p><strong>${esc(f.title)}</strong></p>` : ""}
-    <pre style="white-space:pre-wrap;word-break:break-word;font-family:inherit;border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff">${esc(f.text)}</pre>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn light" id="sf-copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(state.schemeFiles.find(x=>x.id==='${f.id}').text).then(()=>{document.getElementById('sf-copy').textContent='Copied'})">Copy text</button><button class="btn light" onclick="sfClose()">Close</button></div>`);
+    ${sfSchemeTableHtml(text, f.week)}
+    <details style="margin:10px 0"><summary style="cursor:pointer;font-weight:600">View original text</summary><pre style="white-space:pre-wrap;word-break:break-word;font-family:inherit;border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff">${esc(text)}</pre></details>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn light" onclick="sfCopyScheme('${f.id}',true)">Copy table for spreadsheet</button><button class="btn light" onclick="sfCopyScheme('${f.id}',false)">Copy original text</button><span id="sf-copy-msg" class="msg ok"></span><button class="btn light" onclick="sfClose()">Close</button></div>`);
+}
+async function sfCopyScheme(id, table) {
+  const f = state.schemeFiles.find(x => x.id === id);
+  if (!f || !sfAllowed(f)) { alert("You do not have access to this scheme."); return; }
+  try {
+    if (!navigator.clipboard) throw new Error("Clipboard access is unavailable in this browser.");
+    const text = sfOpenTextId === id ? sfOpenTextContent : f.text;
+    await navigator.clipboard.writeText(table ? sfSchemeTsv(text, f.week) : text);
+    flash("sf-copy-msg", table ? "Table copied. Paste it into a spreadsheet." : "Original text copied.");
+  } catch (err) {
+    alert(err.message || "Could not copy the scheme.");
+  }
 }
 function sfEdit(id) {
   if (!sessionAuth.dev) return;
@@ -2836,7 +3016,7 @@ renderDevView = function () { return _devSf() + sfDevCard(); };
 const _adminSf = renderAdminView;
 renderAdminView = function () { const h = _adminSf(); return sessionAuth.admin.mustSetPin ? h : h + sfAdminCard(); };
 const _staffSf = renderStaffView;
-renderStaffView = function () { const h = _staffSf(); return sessionAuth.staff.mustSetPin ? h : h + sfStaffCard(); };
+renderStaffView = function () { return _staffSf(); };
 
 /* ===== v27: Registered Learners grouped under a header for each grade ===== */
 let lgFilter = "All", lgOpen = {};
@@ -2922,7 +3102,7 @@ unlockAdmin = function (e) {
   const adm = state.admins.find(a => a.schoolCode.toUpperCase() === school.code.toUpperCase() && pins.includes(a.pin));
   delete loginTries.admin;
   sessionAuth.admin = { schoolCode: school.code, schoolName: school.name, cred: viaSchool ? "school" : (adm ? adm.id : ""), mustSetPin: viaSchool ? !!school.mustChange : !!(adm && adm.mustChange) };
-  activeModule = "all"; render();
+  activeModule = person.role === "Teacher" ? "teacher-home" : "all"; render();
 };
 unlockStaff = function (e) {
   e.preventDefault();
@@ -3151,6 +3331,7 @@ async function sfOpen(id) {
   let b = null; try { b = await FDB.get(id); } catch (e) {}
   if (!b) { alert("This file is not stored on this device. Ask the Developer to upload it again."); return; }
   const ext = f.name.split(".").pop().toLowerCase(), mime = SB_MIME[ext];
+  if (["txt", "csv"].includes(ext)) { sfViewText(id, await b.text()); return; }
   const head = `<h3>${esc(f.grade)} - ${esc(f.area)} (${esc(f.term)})</h3><p class="hint">${esc(sbSchoolName(f.school))} &middot; ${esc(f.name)}</p>`;
   let body = "", url = "";
   if (mime) url = URL.createObjectURL(new Blob([b], { type: mime }));
