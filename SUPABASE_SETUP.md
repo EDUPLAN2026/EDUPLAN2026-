@@ -29,4 +29,6 @@ The migration creates a table with row-level security tied to `auth.uid()`. It a
 
 Open EduPlan and create a cloud account with an email and password, then sign in to that same account on each device. If Supabase email confirmation is enabled, confirm the account from your email before signing in. The app pulls existing cloud data on sign-in and syncs changes automatically.
 
+For the Developer's registered-school list to appear on another device, sign in to the same cloud account there as well. The Developer dashboard now includes a Cross-Device Sync module for signing in and checking sync status after unlocking. A different cloud account has a separate data row and will not show the same school list.
+
 The publishable key is included in the static app and is intended for browser use. Access control is enforced by Supabase Auth and the database row-level security policies, not by hiding that key.

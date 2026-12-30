@@ -1120,6 +1120,7 @@ function updateSidebarBadges() {
   const modSets = {
     dev: [
       ["all", "All Developer Modules"],
+      ["cloudsync", "Cross-Device Sync"],
       ["dev-passcode", "Developer Passcode"],
       ["schools", "Registered Schools Registry"],
       ["admins", "School Admins & Contacts"],
@@ -3859,9 +3860,9 @@ renderAdminView = function () { const h = _adminGm(); return sessionAuth.admin.m
 
 function cloudSyncCard() {
   const session = cloudSession();
-  return `<div class="card gate-card" style="border-width:1px">
+  return `<div class="card ${showMod('cloudsync')}">
     <div class="card-head"><h3>Cross-device cloud sync</h3><span class="badge" id="cloud-sync-status">${session ? "Signed in as " + esc(session.user.email) : "Not signed in"}</span></div>
-    <p class="hint">Create or sign in to the same email account on each device. Cloud records are restricted to that signed-in account.</p>
+    <p class="hint">Sign in to the same cloud account on every device to load the same registered-school list and EduPlan records. Each cloud account can access only its own synced data. Changes sync automatically while signed in.</p>
     <div class="grid-form">
       <div><label for="cloud-email">Email</label><input id="cloud-email" type="email" autocomplete="username" placeholder="you@example.com"></div>
       <div><label for="cloud-password">Password</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="Cloud account password"></div>
@@ -3879,6 +3880,10 @@ function cloudSyncCard() {
 const _gateCloud = renderGate;
 renderGate = function () {
   return _gateCloud() + cloudSyncCard();
+};
+const _devCloud = renderDevView;
+renderDevView = function () {
+  return _devCloud() + cloudSyncCard();
 };
 
 (function () {
