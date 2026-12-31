@@ -775,6 +775,9 @@
     }
   }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="icon-192.png">
 </head>
 <body>
 <div class="app-shell">
@@ -4320,7 +4323,7 @@ const U="https://aumpcwnwqbmxizijtreu.supabase.co",K="sb_publishable_L56RB7-Ew-K
 const o=loginForm;
 loginForm=function(role){
   if(role!=="admin")return o(role);
-  return `<form onsubmit="sbAdminIn(event)"><b>Secure School Admin sign-in</b><br><label>Phone</label><input id="sa-phone" type="tel" required><label>Password</label><input id="sa-pass" type="password" autocomplete="current-password" required><label>New password (optional, 8+ characters)</label><input id="sa-new" type="password" autocomplete="new-password" minlength="8"><button class="btn admin" type="submit">Secure Sign In</button><p id="sa-msg"></p></form><hr><p>Old sign-in:</p>`+o(role);
+  return `<form onsubmit="sbAdminIn(event)"><label>Phone</label><input id="sa-phone" type="tel" autocomplete="username" required><label>Password</label><input id="sa-pass" type="password" autocomplete="current-password" required><button class="btn admin" type="submit">Sign In</button><details><summary>Change password</summary><input id="sa-new" type="password" autocomplete="new-password" placeholder="New password (8+ characters)" minlength="8"></details><p id="sa-msg"></p></form>`;
 };
 window.sbAdminIn=async function(e){
   e.preventDefault();
@@ -4346,5 +4349,6 @@ window.sbAdminIn=async function(e){
 render();
 })();
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
