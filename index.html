@@ -4314,5 +4314,37 @@ ${field("ad-dev","Your Developer phone","tel")}${field("ad-devpass","Your Supaba
 render();
 })();
 </script>
+<script>
+(function(){
+const U="https://aumpcwnwqbmxizijtreu.supabase.co",K="sb_publishable_L56RB7-Ew-KecBeeValKug_FsCd8VBY";
+const o=loginForm;
+loginForm=function(role){
+  if(role!=="admin")return o(role);
+  return `<form onsubmit="sbAdminIn(event)"><b>Secure School Admin sign-in</b><br><label>Phone</label><input id="sa-phone" type="tel" required><label>Password</label><input id="sa-pass" type="password" autocomplete="current-password" required><label>New password (optional, 8+ characters)</label><input id="sa-new" type="password" autocomplete="new-password" minlength="8"><button class="btn admin" type="submit">Secure Sign In</button><p id="sa-msg"></p></form><hr><p>Old sign-in:</p>`+o(role);
+};
+window.sbAdminIn=async function(e){
+  e.preventDefault();
+  const say=t=>{const m=document.getElementById("sa-msg");if(m)m.textContent=t};
+  const phone=document.getElementById("sa-phone").value.replace(/\D/g,""),password=document.getElementById("sa-pass").value,next=document.getElementById("sa-new").value;
+  say("Signing in...");
+  try{
+    const a=await fetch(U+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({email:phone+"@users.eduplan.invalid",password})});
+    const t=await a.json();if(!a.ok)return say(t.msg||t.error_description||"Sign-in failed.");
+    const h={apikey:K,Authorization:"Bearer "+t.access_token,"Content-Type":"application/json"};
+    const p=(await (await fetch(U+"/rest/v1/profiles?select=role,school_id,full_name&id=eq."+t.user.id,{headers:h})).json())[0];
+    if(!p||p.role!=="school_admin")return say("This account is not a School Admin.");
+    const s=(await (await fetch(U+"/rest/v1/schools?select=name,code,location,phone,email&id=eq."+p.school_id,{headers:h})).json())[0];
+    if(!s)return say("Your school could not be loaded.");
+    if(next){const c=await fetch(U+"/auth/v1/user",{method:"PUT",headers:h,body:JSON.stringify({password:next})});if(!c.ok){const d=await c.json();return say("Password not changed: "+(d.msg||c.status))}}
+    let local=state.schools.find(x=>x.code===s.code||x.name===s.name);
+    if(!local){local={code:s.code||"SCH-"+p.school_id.slice(0,6).toUpperCase(),name:s.name,location:s.location||"",phone:s.phone||"",email:s.email||""};state.schools.push(local);saveState()}
+    sessionAuth.admin={schoolCode:local.code,schoolName:local.name};
+    activeRole="admin";activeModule="all";render();
+    if(next)alert("Signed in. Your password has been changed.");
+  }catch(x){say("Could not reach Supabase. Check your internet.")}
+};
+render();
+})();
+</script>
 </body>
 </html>
